@@ -1,0 +1,19 @@
+{
+  "name": "agency-brain-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Agency Brain AI — Enterprise RAG Knowledge Workspace (Monorepo)",
+  "workspaces": [
+    "packages/*",
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev:web": "npm --workspace=apps/web run dev",
+    "dev:api": "npm --workspace=apps/api run dev",
+    "build:types": "npm --workspace=packages/shared-types run build",
+    "build:api": "npm --workspace=apps/api run build",
+    "build:web": "npm --workspace=apps/web run build",
+    "build": "npm run build:types && npm run build:api && npm run build:web"
+  }
+}
