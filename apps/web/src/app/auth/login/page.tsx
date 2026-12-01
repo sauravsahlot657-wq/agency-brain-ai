@@ -5,8 +5,9 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAtom } from 'jotai';
 import { activeOperatorAtom, systemToastAtom } from '@/store/workspace-atoms';
+import { BrainCircuit, Lock, AlertTriangle, ArrowRight, Eye, EyeOff } from 'lucide-react';
 
-export default function IndustrialLoginPage() {
+export default function QuietEleganceLoginPage() {
   const router = useRouter();
   const [, setOperator] = useAtom(activeOperatorAtom);
   const [, setToast] = useAtom(systemToastAtom);
@@ -32,7 +33,7 @@ export default function IndustrialLoginPage() {
     if (lockoutSeconds > 0) return;
 
     if (!email.includes('@') || password.length < 4) {
-      setErrorBanner('ZOD_SCHEMA_VIOLATION :: Valid corporate email and >= 4 char token required.');
+      setErrorBanner('Please enter a valid corporate email and password (>= 4 characters).');
       return;
     }
 
@@ -42,11 +43,11 @@ export default function IndustrialLoginPage() {
       if (next >= 5) {
         setLockoutSeconds(15 * 60);
         setErrorBanner(
-          'SECURITY_LOCKOUT_ENGAGED :: 5 consecutive failed attempts. 15-minute cooldown initiated.'
+          'Account temporarily locked due to 5 consecutive failed sign-in attempts (15-minute cooldown).'
         );
       } else {
         setErrorBanner(
-          `AUTH_REJECTED :: Invalid credential signature (${next}/5 attempts before 15m lockout).`
+          `Invalid email or password (${next}/5 attempts before 15-minute lockout).`
         );
       }
       return;
@@ -61,12 +62,12 @@ export default function IndustrialLoginPage() {
         ? 'Elena Vance'
         : email.startsWith('marcus')
         ? 'Marcus Chen'
-        : 'Alex Mercer',
+        : 'Saurav Sahlot',
       role: email.startsWith('elena') || email.startsWith('marcus') ? 'manager' : 'founder',
     }));
     setToast({
       type: 'success',
-      message: `Authenticated session token issued for ${email}.`,
+      message: `Signed in as ${email}.`,
     });
     router.push('/console');
   };
@@ -80,134 +81,140 @@ export default function IndustrialLoginPage() {
   };
 
   return (
-    <div className="min-h-full flex items-center justify-center p-6 bg-matrix-grid font-mono">
-      <div className="w-full max-w-md border border-slate-300 bg-slate-900 p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-        {/* Top Matrix Header */}
-        <div className="flex items-center justify-between pb-3 mb-5 border-b border-slate-800">
-          <div>
-            <div className="text-[10px] font-bold uppercase tracking-widest text-indigo-400">
-              // SECTION 3.A :: INDUSTRIAL AUTH PORTAL
+    <div className="min-h-full flex items-center justify-center p-6 bg-subtle-dots">
+      <div className="w-full max-w-md rounded-2xl border border-border-subtle bg-surface p-7 sm:p-8 shadow-quiet-lg space-y-6">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-accent text-white flex items-center justify-center shadow-quiet">
+              <BrainCircuit className="w-5 h-5" />
             </div>
-            <h1 className="text-lg font-extrabold text-white tracking-tight mt-0.5">
-              AGENCY_BRAIN // GATEWAY
-            </h1>
+            <div>
+              <h1 className="text-lg font-semibold text-text-primary tracking-tight">
+                Sign in to Agency Brain
+              </h1>
+              <p className="text-xs text-text-secondary">
+                Enterprise knowledge &amp; intelligence workspace
+              </p>
+            </div>
           </div>
-          <span className="px-2 py-1 text-[10px] font-bold bg-emerald-950 border border-emerald-500 text-emerald-400">
-            TLS_1.3 // JWT
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-[11px] font-medium">
+            <Lock className="w-3 h-3" />
+            SSO / JWT
           </span>
         </div>
 
-        {/* Validation / Lockout Alert Block */}
         {errorBanner && (
-          <div className="mb-4 p-3 border border-rose-500 bg-rose-950/70 text-xs text-rose-200 space-y-1">
-            <div className="font-bold text-rose-400">[!] AUTHENTICATION ALERT</div>
+          <div className="p-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 text-xs text-rose-700 dark:text-rose-300 space-y-1">
+            <div className="flex items-center gap-1.5 font-semibold">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>Authentication Notice</span>
+            </div>
             <div>{errorBanner}</div>
             {lockoutSeconds > 0 && (
-              <div className="pt-1 font-extrabold text-sm text-amber-300">
-                COOLDOWN TIMER: [{formatTimer(lockoutSeconds)}]
+              <div className="pt-1 font-mono font-semibold text-amber-600 dark:text-amber-400 tabular-nums">
+                Cooldown remaining: {formatTimer(lockoutSeconds)}
               </div>
             )}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           <div>
-            <label className="block text-[11px] font-bold uppercase text-slate-300 mb-1">
-              OPERATOR EMAIL IDENTIFIER
+            <label className="block font-medium text-text-primary mb-1.5">
+              Work Email
             </label>
             <input
               type="email"
               value={email}
               disabled={lockoutSeconds > 0}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="operator@agencybrain.ai"
-              className="w-full bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white outline-none focus:border-indigo-500 disabled:opacity-50"
+              placeholder="name@agencybrain.ai"
+              className="w-full rounded-lg bg-secondary/50 border border-border-subtle px-3.5 py-2.5 text-text-primary outline-none focus:bg-surface focus:border-accent disabled:opacity-50"
             />
           </div>
 
           <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="text-[11px] font-bold uppercase text-slate-300">
-                CRYPTOGRAPHIC PASSKEY
-              </label>
-              <span className="text-[10px] text-slate-500">
-                (Tip: type &quot;invalid&quot; 5x to test lockout)
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="font-medium text-text-primary">Password</label>
+              <span className="text-[11px] text-text-muted">
+                (Type &quot;invalid&quot; 5x to test lockout)
               </span>
             </div>
-            <div className="flex border border-slate-700 bg-slate-950 focus-within:border-indigo-500">
+            <div className="flex items-center rounded-lg border border-border-subtle bg-secondary/50 focus-within:bg-surface focus-within:border-accent">
               <input
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 disabled={lockoutSeconds > 0}
                 onChange={(e) => setPassword(e.target.value)}
-                className="flex-1 bg-transparent px-3 py-2 text-xs text-white outline-none disabled:opacity-50"
+                className="flex-1 bg-transparent px-3.5 py-2.5 text-text-primary outline-none disabled:opacity-50"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="px-2.5 text-[10px] font-bold border-l border-slate-800 text-indigo-400 hover:text-white"
+                className="px-3 text-text-muted hover:text-text-primary"
               >
-                [{showPassword ? 'HIDE' : 'SHOW'}]
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-xs pt-1">
-            <label className="flex items-center gap-2 cursor-pointer text-slate-300">
+          <div className="flex items-center justify-between pt-1">
+            <label className="flex items-center gap-2 cursor-pointer text-text-secondary">
               <input
                 type="checkbox"
                 checked={rememberSession}
                 onChange={(e) => setRememberSession(e.target.checked)}
-                className="accent-indigo-600"
+                className="rounded accent-accent"
               />
-              <span>PERSIST_REFRESH_TOKEN (7D)</span>
+              <span>Keep me signed in for 7 days</span>
             </label>
             <button
               type="button"
               onClick={() => {
                 setFailedAttempts(5);
                 setLockoutSeconds(900);
-                setErrorBanner('SIMULATED_LOCKOUT :: 5 consecutive failed attempts.');
+                setErrorBanner('Simulated 5-attempt security lockout activated.');
               }}
-              className="text-[10px] text-amber-400 underline hover:text-amber-300"
+              className="text-[11px] text-amber-600 dark:text-amber-400 hover:underline"
             >
-              [Test 5-Fail Lockout]
+              Simulate lockout
             </button>
           </div>
 
           <button
             type="submit"
             disabled={lockoutSeconds > 0}
-            className="w-full py-2.5 bg-indigo-600 border border-indigo-400 text-xs font-extrabold uppercase tracking-wider text-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:bg-indigo-500 disabled:opacity-40"
+            className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-accent hover:bg-accent-hover font-medium text-white shadow-quiet disabled:opacity-40 transition-colors"
           >
-            {lockoutSeconds > 0
-              ? `LOCKED [${formatTimer(lockoutSeconds)}]`
-              : 'INITIALIZE AUTHENTICATED SESSION ->'}
+            <span>
+              {lockoutSeconds > 0 ? `Locked (${formatTimer(lockoutSeconds)})` : 'Sign In'}
+            </span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </form>
 
-        {/* SSO & Founder Wizard Footer */}
-        <div className="mt-5 pt-4 border-t border-slate-800 space-y-2 text-xs">
-          <div className="grid grid-cols-2 gap-2">
+        <div className="pt-4 border-t border-border-subtle space-y-3 text-xs">
+          <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={() => router.push('/console')}
-              className="py-1.5 border border-slate-700 bg-slate-950 text-[11px] text-slate-300 hover:border-indigo-500"
+              className="py-2 rounded-lg border border-border-subtle bg-secondary/40 hover:bg-secondary font-medium text-text-primary transition-colors"
             >
-              [SSO // GOOGLE_WORKSPACE]
+              Google Workspace
             </button>
             <button
               type="button"
               onClick={() => router.push('/console')}
-              className="py-1.5 border border-slate-700 bg-slate-950 text-[11px] text-slate-300 hover:border-indigo-500"
+              className="py-2 rounded-lg border border-border-subtle bg-secondary/40 hover:bg-secondary font-medium text-text-primary transition-colors"
             >
-              [SSO // GITHUB_ENTERPRISE]
+              GitHub Enterprise
             </button>
           </div>
-          <div className="flex items-center justify-between pt-2 text-[11px] text-slate-400">
-            <span>New Agency Workspace?</span>
-            <Link href="/auth/signup" className="text-emerald-400 font-bold underline">
-              [LAUNCH FOUNDER WIZARD -&gt;]
+
+          <div className="flex items-center justify-between pt-1 text-text-secondary">
+            <span>Deploying a new agency workspace?</span>
+            <Link href="/auth/signup" className="text-accent font-medium hover:underline">
+              Workspace Setup →
             </Link>
           </div>
         </div>

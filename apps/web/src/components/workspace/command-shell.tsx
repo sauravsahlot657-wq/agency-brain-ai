@@ -13,6 +13,14 @@ import {
   sopArticlesAtom,
   aiSplitPaneOpenAtom,
 } from '@/store/workspace-atoms';
+import {
+  LayoutDashboard,
+  BookOpen,
+  Search,
+  BarChart3,
+  Sparkles,
+  ExternalLink,
+} from 'lucide-react';
 
 function TiledWorkspaceBody({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -23,91 +31,101 @@ function TiledWorkspaceBody({ children }: { children: React.ReactNode }) {
   const compareSop = articles.find((a) => a.id === compareSopId) || null;
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
-      {/* Zone A: Left Collapsible Explorer Rail (Drawer on Mobile, 64px Rail on Tablet, 240px on Desktop) */}
+    <div className="flex h-screen w-screen overflow-hidden bg-app text-text-primary">
+      {/* Zone A: Left Navigation Sidebar (260px Expanded / 64px Collapsed / Drawer on Mobile) */}
       <ExplorerRail />
 
-      {/* Right Column: Zone B (Omnipresent Top Command Bar) + Zone C (Tiled Split-Pane Canvas) */}
+      {/* Right Column: Zone B (64px Top Header) + Zone C (Main Workspace & Optional Split Panes) */}
       <div className="flex flex-col flex-1 min-w-0 h-full overflow-hidden">
         <CommandBar />
 
-        {/* Zone C: Tiled Split-Pane Workspace Canvas (Vertical Stack on Mobile/Tablet, Horizontal Split on Desktop) */}
-        <main className="flex flex-col lg:flex-row flex-1 min-h-0 overflow-hidden divide-y lg:divide-y-0 lg:divide-x divide-slate-800">
+        {/* Zone C: Multi-Pane Workspace */}
+        <main className="flex flex-col lg:flex-row flex-1 min-h-0 overflow-hidden divide-y lg:divide-y-0 lg:divide-x divide-border-subtle">
           {/* Pane 1: Primary Route Canvas */}
-          <div className="flex-1 min-w-0 min-h-0 h-full overflow-y-auto bg-slate-950 bg-matrix-grid">
+          <div className="flex-1 min-w-0 min-h-0 h-full overflow-y-auto bg-app">
             {children}
           </div>
 
           {/* Pane 2 (Optional): Cross-Functional SOP Comparison Split Pane */}
           {compareSop && (
             <PanePanel
-              paneCode="PANE_02"
-              title={`COMPARE // ${compareSop.title}`}
+              paneCode={compareSop.id.toUpperCase()}
+              title={compareSop.title}
               badgeText={`v${compareSop.version}`}
               badgeColor="indigo"
               onClose={() => setCompareSopId(null)}
-              className="w-full h-[45vh] lg:h-full lg:w-[400px] xl:w-[420px] shrink-0 border-t-2 lg:border-t-0 lg:border-l-2 border-indigo-600"
+              className="w-full h-[45vh] lg:h-full lg:w-[380px] xl:w-[420px] shrink-0 border-t lg:border-t-0 lg:border-l border-border-subtle"
             >
-              <div className="p-4 space-y-3 font-mono text-xs">
-                <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                  <span className="px-1.5 py-0.5 bg-indigo-950 border border-indigo-500 text-indigo-300 text-[10px]">
+              <div className="p-5 space-y-4 text-xs">
+                <div className="flex items-center justify-between pb-3 border-b border-border-subtle">
+                  <span className="px-2.5 py-0.5 rounded-full bg-accent-soft text-accent font-medium text-[11px]">
                     {compareSop.categoryName}
                   </span>
                   <Link
                     href={`/articles/${compareSop.id}`}
-                    className="text-[10px] text-emerald-400 underline hover:text-emerald-300"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-accent hover:underline"
                   >
-                    [OPEN IN PRIMARY PANE]
+                    <span>Open full article</span>
+                    <ExternalLink className="w-3 h-3" />
                   </Link>
                 </div>
-                <div className="text-sm font-bold text-white">{compareSop.title}</div>
-                <p className="text-slate-400 text-[11px]">{compareSop.description}</p>
-                <div className="p-3 border border-slate-800 bg-slate-900/80 whitespace-pre-line text-slate-200 leading-relaxed">
+                <div>
+                  <h3 className="text-sm font-semibold text-text-primary leading-snug">
+                    {compareSop.title}
+                  </h3>
+                  <p className="text-text-secondary text-xs mt-1 leading-relaxed">
+                    {compareSop.description}
+                  </p>
+                </div>
+                <div className="p-4 rounded-xl border border-border-subtle bg-secondary/40 whitespace-pre-line text-text-primary text-xs leading-relaxed">
                   {compareSop.content}
                 </div>
               </div>
             </PanePanel>
           )}
 
-          {/* Pane 3 (Optional): Embedded Split-Pane AI RAG Terminal */}
+          {/* Pane 3 (Optional): AI Chat Workspace Split Pane */}
           {aiOpen && (
-            <div className="w-full h-[55vh] lg:h-full lg:w-[420px] xl:w-[440px] shrink-0 overflow-hidden">
+            <div className="w-full h-[58vh] lg:h-full lg:w-[400px] xl:w-[440px] shrink-0 overflow-hidden">
               <AiPaneSplit />
             </div>
           )}
         </main>
 
-        {/* Mobile Quick Navigation Bottom Bar (<768px) */}
-        <nav className="flex md:hidden items-center justify-around h-11 border-t border-slate-800 bg-slate-900 font-mono text-[10px] shrink-0 select-none">
+        {/* Dedicated Mobile Navigation Bar (<768px) */}
+        <nav className="flex md:hidden items-center justify-around h-14 px-2 border-t border-border-subtle bg-surface shrink-0 select-none">
           {[
-            { label: 'CONSOLE', href: '/console' },
-            { label: 'EXPLORER', href: '/explorer' },
-            { label: 'QUERY', href: '/query' },
-            { label: 'METRICS', href: '/telemetry' },
-            { label: 'FREE_AI', href: '/manifest' },
+            { label: 'Dashboard', href: '/console', icon: LayoutDashboard },
+            { label: 'Documents', href: '/explorer', icon: BookOpen },
+            { label: 'Search', href: '/query', icon: Search },
+            { label: 'Analytics', href: '/telemetry', icon: BarChart3 },
           ].map((item) => {
+            const Icon = item.icon;
             const active = pathname === item.href;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`px-2 py-1.5 font-bold ${
-                  active ? 'text-indigo-400 underline' : 'text-slate-400 hover:text-white'
+                className={`flex flex-col items-center justify-center gap-0.5 px-2.5 py-1 rounded-lg text-[10px] font-medium transition-colors ${
+                  active ? 'text-accent' : 'text-text-secondary hover:text-text-primary'
                 }`}
               >
-                {item.label}
+                <Icon className="w-4 h-4" />
+                <span>{item.label}</span>
               </Link>
             );
           })}
           <button
+            type="button"
             onClick={() => setAiOpen(!aiOpen)}
-            className={`px-2 py-1 font-bold border ${
+            className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1 rounded-lg text-[10px] font-medium transition-colors ${
               aiOpen
-                ? 'bg-emerald-600 border-emerald-300 text-white'
-                : 'border-emerald-600 text-emerald-400'
+                ? 'bg-accent text-white'
+                : 'text-accent bg-accent-soft'
             }`}
           >
-            /AI
+            <Sparkles className="w-4 h-4" />
+            <span>Ask AI</span>
           </button>
         </nav>
       </div>

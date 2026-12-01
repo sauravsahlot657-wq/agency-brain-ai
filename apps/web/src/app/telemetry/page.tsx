@@ -12,18 +12,29 @@ import {
   activeOperatorAtom,
   systemToastAtom,
 } from '@/store/workspace-atoms';
+import {
+  BarChart3,
+  Compass,
+  Users,
+  AlertTriangle,
+  CheckCircle2,
+  Plus,
+  ExternalLink,
+  Eye,
+  TrendingUp,
+} from 'lucide-react';
 
 const WEEKLY_QUERY_SERIES = [
-  { day: 'MON_01', queries: 48, resolved: 45, misses: 3 },
-  { day: 'TUE_02', queries: 64, resolved: 60, misses: 4 },
-  { day: 'WED_03', queries: 72, resolved: 67, misses: 5 },
-  { day: 'THU_04', queries: 59, resolved: 55, misses: 4 },
-  { day: 'FRI_05', queries: 86, resolved: 82, misses: 4 },
-  { day: 'SAT_06', queries: 28, resolved: 27, misses: 1 },
-  { day: 'SUN_07', queries: 35, resolved: 34, misses: 1 },
+  { day: 'Monday', queries: 48, resolved: 45, misses: 3 },
+  { day: 'Tuesday', queries: 64, resolved: 60, misses: 4 },
+  { day: 'Wednesday', queries: 72, resolved: 67, misses: 5 },
+  { day: 'Thursday', queries: 59, resolved: 55, misses: 4 },
+  { day: 'Friday', queries: 86, resolved: 82, misses: 4 },
+  { day: 'Saturday', queries: 28, resolved: 27, misses: 1 },
+  { day: 'Sunday', queries: 35, resolved: 34, misses: 1 },
 ];
 
-export default function TelemetryEnginePage() {
+export default function AnalyticsTelemetryPage() {
   const [articles, setArticles] = useAtom(sopArticlesAtom);
   const [categories] = useAtom(taxonomyListAtom);
   const [gaps, setGaps] = useAtom(knowledgeGapsAtom);
@@ -68,12 +79,12 @@ export default function TelemetryEnginePage() {
     const newSop = {
       id: newId,
       title: `SOP-0${articles.length + 1}: ${gap.queryText.replace(/\?$/, '')}`,
-      description: `Telemetry-generated SOP resolving ${gap.frequency} failed search interactions.`,
+      description: `Analytics-generated SOP resolving ${gap.frequency} failed search interactions.`,
       content: `# 1. Operational Guideline\nAuthoritative procedure for: ${gap.queryText}`,
       categoryId: cat.categoryId,
       categoryName: cat.structuralName,
       categoryColorHex: cat.layoutThemeHex,
-      tags: ['telemetry-resolved', 'sop'],
+      tags: ['analytics-resolved', 'sop'],
       authorId: operator.id,
       authorName: operator.name,
       department: gap.originDepartment,
@@ -87,106 +98,135 @@ export default function TelemetryEnginePage() {
       updatedAt: new Date().toISOString(),
     };
     setArticles([newSop, ...articles]);
-    setGaps(gaps.map((g) => (g.id === gapId ? { ...g, status: 'resolved', linkedEntryId: newId } : g)));
+    setGaps(
+      gaps.map((g) => (g.id === gapId ? { ...g, status: 'resolved', linkedEntryId: newId } : g))
+    );
     setToast({
       type: 'success',
-      message: `Converted failed query trend "${gap.queryText}" into ${newSop.title}!`,
+      message: `Converted "${gap.queryText}" into ${newSop.title}.`,
     });
   };
 
   return (
-    <div className="p-6 space-y-6 font-mono">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-widest text-indigo-400">
-            // SECTION 3.J &amp; SECTION 9 :: TELEMETRY ENGINE &amp; CONTENT HEALTH MONITORS
-          </div>
-          <h1 className="text-xl font-extrabold text-white">
-            MATHEMATICAL KPI FORMULATIONS (KCI, TAV, SDR) &amp; USAGE DISTRIBUTIONS
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-text-primary">
+            Knowledge Analytics &amp; Telemetry
           </h1>
+          <p className="text-xs sm:text-sm text-text-secondary mt-0.5">
+            Mathematical KPI formulations (KCI, TAV, SDR), search performance, and document consumption trends
+          </p>
         </div>
-        <span className="px-3 py-1 text-xs bg-emerald-950 border border-emerald-500 text-emerald-300 font-bold">
-          TELEMETRY_WINDOW: 30_DAYS_ROLLING
+        <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-teal-500/10 text-teal-700 dark:text-teal-400 text-xs font-medium self-start sm:self-auto">
+          <BarChart3 className="w-3.5 h-3.5" />
+          <span>30-Day Rolling Window</span>
         </span>
       </div>
 
-      {/* Section 9 Mathematical Formula Cards */}
+      {/* Mathematical KPI Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div className="border-2 border-indigo-500 bg-slate-900 p-5 shadow-brutal space-y-2">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-indigo-400">1. KNOWLEDGE COVERAGE INDEX (KCI)</span>
-            <span className="px-2 py-0.5 bg-indigo-600 text-white font-extrabold text-sm">
+        <div className="rounded-2xl border border-border-subtle bg-surface p-6 shadow-quiet space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-teal-700 dark:text-teal-400">
+              <Compass className="w-4 h-4" />
+              <span>Knowledge Coverage Index (KCI)</span>
+            </span>
+            <span className="text-2xl font-semibold text-text-primary tabular-nums">
               {kciScore}
             </span>
           </div>
-          <div className="p-2.5 bg-slate-950 border border-slate-800 text-xs text-slate-200">
-            KCI = Σ(C_i × W_i) / (N_gap + ΣC_i)
+          <div className="p-3 rounded-xl bg-secondary/50 border border-border-subtle font-mono text-xs text-text-primary">
+            KCI = Σ(Cᵢ × Wᵢ) / (N_gap + ΣCᵢ)
           </div>
-          <div className="text-[11px] text-slate-400">
-            Weighted SOP Sum = {weightedArticlesSum.toFixed(1)} | Total Nodes ΣC_i ={' '}
-            {articles.length} | Unresolved Gaps N_gap = {N_gap}
-          </div>
+          <p className="text-xs text-text-secondary tabular-nums">
+            Weighted SOP Sum = {weightedArticlesSum.toFixed(1)} • Total Articles ΣCᵢ ={' '}
+            {articles.length} • Open Gaps N_gap = {N_gap}
+          </p>
         </div>
 
-        <div className="border-2 border-emerald-500 bg-slate-900 p-5 shadow-brutal space-y-2">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-emerald-400">2. TEAM ADOPTION VELOCITY (TAV)</span>
-            <span className="px-2 py-0.5 bg-emerald-600 text-white font-extrabold text-sm">
+        <div className="rounded-2xl border border-border-subtle bg-surface p-6 shadow-quiet space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-accent">
+              <Users className="w-4 h-4" />
+              <span>Team Adoption Velocity (TAV)</span>
+            </span>
+            <span className="text-2xl font-semibold text-text-primary tabular-nums">
               {tavScore}
             </span>
           </div>
-          <div className="p-2.5 bg-slate-950 border border-slate-800 text-xs text-slate-200">
-            TAV = U_active × (ΣRead_j + 5×ΣCreate_j) / (Accounts × Δt)
+          <div className="p-3 rounded-xl bg-secondary/50 border border-border-subtle font-mono text-xs text-text-primary">
+            TAV = U_active × (ΣRead + 5×ΣCreate) / (Accounts × Δt)
           </div>
-          <div className="text-[11px] text-slate-400">
-            Active Workforce U_active = {U_active} | Reads = {sumRead} | Creates = {sumCreate} | Δt
+          <p className="text-xs text-text-secondary tabular-nums">
+            Active Members = {U_active} • Total Reads = {sumRead} • Articles = {sumCreate} • Window
             = {deltaT}d
-          </div>
+          </p>
         </div>
 
-        <div className="border-2 border-amber-500 bg-slate-900 p-5 shadow-brutal space-y-2">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-amber-400">3. SEARCH DEGRADATION RATE (SDR)</span>
-            <span className="px-2 py-0.5 bg-amber-500 text-slate-950 font-extrabold text-sm">
+        <div className="rounded-2xl border border-border-subtle bg-surface p-6 shadow-quiet space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-amber-600 dark:text-amber-400">
+              <AlertTriangle className="w-4 h-4" />
+              <span>Search Degradation Rate (SDR)</span>
+            </span>
+            <span className="text-2xl font-semibold text-text-primary tabular-nums">
               {sdrRate}%
             </span>
           </div>
-          <div className="p-2.5 bg-slate-950 border border-slate-800 text-xs text-slate-200">
-            SDR = (Unresolved Zero-Result Events / Total Queries) × 100%
+          <div className="p-3 rounded-xl bg-secondary/50 border border-border-subtle font-mono text-xs text-text-primary">
+            SDR = (Unresolved Misses / Total Queries) × 100%
           </div>
-          <div className="text-[11px] text-slate-400">
-            Failed Search Events = {totalFailed} | Total Executed Search Volumetrics ={' '}
-            {totalVolumetrics}
-          </div>
+          <p className="text-xs text-text-secondary tabular-nums">
+            Unresolved Miss Events = {totalFailed} • Total Queries = {totalVolumetrics}
+          </p>
         </div>
       </div>
 
-      {/* Time-Series Query Volume & Horizontal Usage Frequency Indicators */}
+      {/* Query Volume & Document Usage */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        {/* Left 6 Cols: Weekly Search & RAG Synthesis Distribution */}
-        <div className="xl:col-span-6 border border-slate-800 bg-slate-900 p-5 shadow-brutal space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-2 text-xs">
-            <span className="font-bold text-white">
-              TIME-SERIES QUERY &amp; RAG INDEX OPERATIONS (7-DAY)
+        {/* Left 6 Cols: Weekly Search Distribution */}
+        <div className="xl:col-span-6 rounded-2xl border border-border-subtle bg-surface p-6 shadow-quiet space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-border-subtle">
+            <div>
+              <h2 className="text-sm font-semibold text-text-primary">
+                Daily Search &amp; Retrieval Breakdown
+              </h2>
+              <p className="text-xs text-text-secondary">
+                Grounded retrievals vs unanswered query misses over the past 7 days
+              </p>
+            </div>
+            <span className="text-xs font-medium text-teal-600 dark:text-teal-400 tabular-nums">
+              340ms avg latency
             </span>
-            <span className="text-emerald-400 text-[10px]">AVG LATENCY: 340ms</span>
           </div>
-          <div className="space-y-3">
+
+          <div className="space-y-3.5">
             {WEEKLY_QUERY_SERIES.map((item) => {
-              const pct = Math.min(100, Math.round((item.queries / 90) * 100));
+              const resolvedPct = Math.min(100, Math.round((item.resolved / 90) * 100));
+              const missPct = Math.min(100, Math.round((item.misses / 90) * 100));
               return (
-                <div key={item.day} className="space-y-1 text-xs">
-                  <div className="flex justify-between text-[11px]">
-                    <span className="font-bold text-slate-300">{item.day}</span>
-                    <span className="text-slate-400">
-                      {item.resolved} GROUNDED //{' '}
-                      <span className="text-amber-400">{item.misses} MISSES</span>
+                <div key={item.day} className="space-y-1.5 text-xs">
+                  <div className="flex justify-between">
+                    <span className="font-medium text-text-primary">{item.day}</span>
+                    <span className="text-text-secondary tabular-nums">
+                      <span className="text-teal-600 dark:text-teal-400 font-medium">
+                        {item.resolved} grounded
+                      </span>{' '}
+                      •{' '}
+                      <span className="text-rose-600 dark:text-rose-400 font-medium">
+                        {item.misses} misses
+                      </span>
                     </span>
                   </div>
-                  <div className="w-full h-3 bg-slate-950 border border-slate-800 overflow-hidden flex">
+                  <div className="w-full h-2.5 rounded-full bg-secondary overflow-hidden flex">
                     <div
-                      className="bg-indigo-600 h-full"
-                      style={{ width: `${pct}%` }}
+                      className="bg-[#0D9488] h-full transition-all"
+                      style={{ width: `${resolvedPct}%` }}
+                    />
+                    <div
+                      className="bg-[#E11D48] h-full transition-all"
+                      style={{ width: `${missPct}%` }}
                     />
                   </div>
                 </div>
@@ -195,15 +235,21 @@ export default function TelemetryEnginePage() {
           </div>
         </div>
 
-        {/* Right 6 Cols: Horizontal Usage Frequency & Content Expiration Matrix */}
-        <div className="xl:col-span-6 border border-slate-800 bg-slate-900 p-5 shadow-brutal space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-2 text-xs">
-            <span className="font-bold text-white">
-              SOP NODE USAGE FREQUENCY &amp; EXPIRATION INTERVALS
-            </span>
-            <span className="text-cyan-400 text-[10px]">SORT: MOST_READ</span>
+        {/* Right 6 Cols: Document Read Frequency */}
+        <div className="xl:col-span-6 rounded-2xl border border-border-subtle bg-surface p-6 shadow-quiet space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-border-subtle">
+            <div>
+              <h2 className="text-sm font-semibold text-text-primary">
+                Document Read Engagement &amp; Freshness
+              </h2>
+              <p className="text-xs text-text-secondary">
+                Most referenced operational articles ranked by team read volume
+              </p>
+            </div>
+            <TrendingUp className="w-4 h-4 text-accent" />
           </div>
-          <div className="space-y-2.5">
+
+          <div className="space-y-3">
             {articles
               .slice()
               .sort((a, b) => b.viewCount - a.viewCount)
@@ -212,31 +258,37 @@ export default function TelemetryEnginePage() {
                 return (
                   <div
                     key={art.id}
-                    className="p-2.5 border border-slate-800 bg-slate-950 space-y-1.5 text-xs"
+                    className="p-3 rounded-xl border border-border-subtle bg-secondary/30 space-y-2 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <Link
                         href={`/articles/${art.id}`}
-                        className="font-bold text-white hover:text-indigo-400 truncate"
+                        className="font-semibold text-text-primary hover:text-accent truncate"
                       >
                         {art.title}
                       </Link>
-                      <span
-                        className={`px-1.5 py-0.2 text-[10px] font-bold uppercase border shrink-0 ${
-                          art.validationState === 'authoritative'
-                            ? 'border-emerald-600 text-emerald-400'
-                            : 'border-rose-600 text-rose-400'
-                        }`}
-                      >
-                        {art.viewCount} READS // {art.validationState}
-                      </span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="inline-flex items-center gap-1 text-text-secondary tabular-nums">
+                          <Eye className="w-3 h-3 text-text-muted" />
+                          {art.viewCount}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
+                            art.validationState === 'authoritative'
+                              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                              : 'bg-amber-500/15 text-amber-700 dark:text-amber-400'
+                          }`}
+                        >
+                          {art.validationState === 'authoritative' ? 'Verified' : 'Needs Review'}
+                        </span>
+                      </div>
                     </div>
-                    <div className="w-full h-2 bg-slate-900 overflow-hidden">
+                    <div className="w-full h-1.5 rounded-full bg-secondary overflow-hidden">
                       <div
                         className={
                           art.validationState === 'authoritative'
-                            ? 'bg-emerald-500 h-full'
-                            : 'bg-rose-500 h-full'
+                            ? 'bg-[#5B61D6] h-full rounded-full'
+                            : 'bg-amber-500 h-full rounded-full'
                         }
                         style={{ width: `${widthPct}%` }}
                       />
@@ -248,42 +300,53 @@ export default function TelemetryEnginePage() {
         </div>
       </div>
 
-      {/* Zero-Result High-Velocity Search Queries -> Instant Draft Conversion */}
-      <div className="border border-slate-800 bg-slate-900 p-5 shadow-brutal space-y-3">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-2 text-xs">
-          <span className="font-bold text-amber-400">
-            HIGH-VELOCITY FAILED SEARCH INTERACTIONS (ZERO-RESULT CONVERSION MATRIX)
-          </span>
-          <span className="text-slate-400 text-[10px]">CLOSED-LOOP TELEMETRY</span>
+      {/* Closed-Loop Knowledge Gap Conversion */}
+      <div className="rounded-2xl border border-border-subtle bg-surface p-6 shadow-quiet space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-border-subtle">
+          <div>
+            <h2 className="text-sm font-semibold text-text-primary">
+              High-Frequency Unanswered Queries
+            </h2>
+            <p className="text-xs text-text-secondary">
+              Convert recurring search misses directly into authoritative SOP drafts
+            </p>
+          </div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {gaps.map((gap) => (
             <div
               key={gap.id}
-              className="p-3.5 border border-slate-800 bg-slate-950 flex flex-col justify-between gap-3 text-xs"
+              className="p-4 rounded-xl border border-border-subtle bg-secondary/30 flex flex-col justify-between gap-4 text-xs"
             >
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <span className="px-1.5 py-0.5 text-[10px] font-bold bg-amber-500 text-slate-950">
-                    {gap.frequency} FAILED HITS
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-400 tabular-nums">
+                    {gap.frequency} misses
                   </span>
-                  <span className="text-[10px] text-slate-400">{gap.originDepartment}</span>
+                  <span className="text-[11px] text-text-muted">{gap.originDepartment}</span>
                 </div>
-                <div className="font-bold text-white mt-1">&ldquo;{gap.queryText}&rdquo;</div>
+                <div className="font-semibold text-text-primary leading-snug">
+                  &ldquo;{gap.queryText}&rdquo;
+                </div>
               </div>
+
               {gap.status === 'unresolved' ? (
                 <button
+                  type="button"
                   onClick={() => handleInstantGapDraft(gap.id)}
-                  className="w-full py-1.5 bg-indigo-600 border border-indigo-400 text-[11px] font-bold text-white hover:bg-indigo-500"
+                  className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-lg bg-accent hover:bg-accent-hover text-xs font-medium text-white shadow-quiet transition-colors"
                 >
-                  [CONVERT TO SOP DRAFT -&gt;]
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Convert to SOP Draft</span>
                 </button>
               ) : (
                 <Link
                   href={`/articles/${gap.linkedEntryId || 'sop-01'}`}
-                  className="w-full py-1.5 text-center bg-emerald-950 border border-emerald-500 text-[11px] font-bold text-emerald-300"
+                  className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs font-medium"
                 >
-                  [RESOLVED // VIEW SOP]
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Resolved • View SOP</span>
                 </Link>
               )}
             </div>

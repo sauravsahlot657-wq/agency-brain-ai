@@ -1,6 +1,5 @@
 // ============================================================================
-// CONSOLIDATED RIGID TYPESCRIPT STRUCTURAL INTERFACE SHEETS
-// Aligned with Section 6 & 10 of Agency_Brain_AI_UI.pdf
+// AGENCY BRAIN AI — CONSOLIDATED TYPESCRIPT STRUCTURAL INTERFACES
 // ============================================================================
 
 export type RoleTier = 'admin' | 'founder' | 'manager' | 'member' | 'guest';
@@ -17,7 +16,7 @@ export interface CommandBarProps {
     authorProfileId?: string;
     activeTags?: string[];
   };
-  terminalShortcutHint?: string; // Standard default mapping initializes to "Cmd+K"
+  terminalShortcutHint?: string;
   isNetworkProcessing: boolean;
 }
 
@@ -49,7 +48,7 @@ export interface TaxonomyCellProps {
 export interface TelemetryModuleProps {
   telemetryTitle: string;
   currentValue: string | number;
-  historicalDeltaValue: number; // Rendered output format example: +12.4
+  historicalDeltaValue: number;
   temporalContextLabel: string;
   historicalChartSeries?: Array<{
     timestampDay: string;
@@ -88,6 +87,8 @@ export interface KnowledgeGapNode {
   status: 'unresolved' | 'draft_created' | 'resolved' | 'dismissed';
   linkedEntryId: string | null;
   lastAskedAt: string;
+  assignedOwner?: string;
+  priority?: 'high' | 'medium' | 'low';
 }
 
 export interface SourceDocumentNode {
@@ -107,6 +108,7 @@ export interface OperatorRecord {
   name: string;
   email: string;
   role: RoleTier;
+  assignedRoles?: string[];
   department: string;
   assignedNodesCount: number;
   lastActiveEpoch: string;
@@ -150,4 +152,16 @@ export interface RAGMessage {
   }>;
   gapLoggedId?: string;
   timestamp: string;
+  feedback?: 'up' | 'down' | null;
+}
+
+export interface WorkspaceActivityEvent {
+  id: string;
+  type: 'document_uploaded' | 'sop_updated' | 'document_verified' | 'gap_created' | 'member_joined' | 'gap_resolved';
+  title: string;
+  detail: string;
+  actorName: string;
+  actorInitials: string;
+  timestamp: string;
+  targetHref?: string;
 }

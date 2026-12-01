@@ -10,9 +10,27 @@ import {
   aiSplitPaneOpenAtom,
   secondaryCompareSopIdAtom,
   systemToastAtom,
+  workspaceActivityAtom,
+  activeOperatorAtom,
 } from '@/store/workspace-atoms';
+import {
+  ArrowLeft,
+  Sparkles,
+  Columns,
+  CheckCircle2,
+  AlertTriangle,
+  ThumbsUp,
+  ThumbsDown,
+  Clock,
+  User,
+  Eye,
+  Shield,
+  Tag,
+  FileText,
+  BookOpen,
+} from 'lucide-react';
 
-export default function MultiPaneArticleCanvasPage() {
+export default function ArticleReaderPage() {
   const params = useParams();
   const articleId = (params?.id as string) || 'sop-01';
 
@@ -21,15 +39,15 @@ export default function MultiPaneArticleCanvasPage() {
   const [, setAiOpen] = useAtom(aiSplitPaneOpenAtom);
   const [, setCompareSopId] = useAtom(secondaryCompareSopIdAtom);
   const [, setToast] = useAtom(systemToastAtom);
+  const [activities, setActivities] = useAtom(workspaceActivityAtom);
+  const [operator] = useAtom(activeOperatorAtom);
 
   const article = articles.find((a) => a.id === articleId) || articles[0];
 
-  // Binary Verification Box ([PASS / FAIL]) + Unmasked Code Block Revision Terminal (Section 3.F)
   const [verificationChoice, setVerificationChoice] = useState<'PASS' | 'FAIL' | null>(null);
   const [revisionPatchText, setRevisionPatchText] = useState('');
   const [activeHeaderIdx, setActiveHeaderIdx] = useState(0);
 
-  // Register active SOP context for Section 8 Context-Aware AI Attachment Mode
   useEffect(() => {
     if (article) {
       setAttachedSop(article);
@@ -41,7 +59,6 @@ export default function MultiPaneArticleCanvasPage() {
 
   if (!article) return null;
 
-  // Parse Markdown headings for Sticky Monospace Navigation Tree (TOC)
   const headings = article.content
     .split('\n')
     .filter((line) => line.startsWith('#'))
@@ -60,9 +77,26 @@ export default function MultiPaneArticleCanvasPage() {
           : a
       )
     );
+    setActivities([
+      {
+        id: `act-${Date.now()}`,
+        type: 'document_verified',
+        title: `Verified ${article.id.toUpperCase()} as Authoritative`,
+        detail: `${article.title} passed operational accuracy review`,
+        actorName: operator.name,
+        actorInitials: operator.name
+          .split(' ')
+          .map((n) => n[0])
+          .join('')
+          .slice(0, 2),
+        timestamp: 'Just now',
+        targetHref: `/articles/${article.id}`,
+      },
+      ...activities,
+    ]);
     setToast({
       type: 'success',
-      message: `Verification [PASS] recorded for ${article.id.toUpperCase()}. Confidence score incremented.`,
+      message: `Verified ${article.id.toUpperCase()} as Authoritative.`,
     });
   };
 
@@ -79,7 +113,7 @@ export default function MultiPaneArticleCanvasPage() {
           ? {
               ...a,
               version: nextVer,
-              content: `${a.content}\n\n# Revision Patch (v${nextVer})\n${revisionPatchText.trim()}`,
+              content: `${a.content}\n\n# Revision Note (v${nextVer})\n${revisionPatchText.trim()}`,
               notHelpfulCount: a.notHelpfulCount + 1,
               validationState: 'authoritative',
               updatedAt: new Date().toISOString(),
@@ -89,102 +123,157 @@ export default function MultiPaneArticleCanvasPage() {
     );
     setRevisionPatchText('');
     setVerificationChoice('PASS');
+    setActivities([
+      {
+        id: `act-${Date.now()}`,
+        type: 'sop_updated',
+        title: `Updated ${article.id.toUpperCase()} to v${nextVer}`,
+        detail: `Committed revision patch and re-indexed vector chunks`,
+        actorName: operator.name,
+        actorInitials: operator.name
+          .split(' ')
+          .map((n) => n[0])
+          .join('')
+          .slice(0, 2),
+        timestamp: 'Just now',
+        targetHref: `/articles/${article.id}`,
+      },
+      ...activities,
+    ]);
     setToast({
       type: 'success',
-      message: `Committed revision patch -> Updated ${article.id.toUpperCase()} to v${nextVer} and re-indexed in Qdrant!`,
+      message: `Updated ${article.id.toUpperCase()} to v${nextVer} and re-indexed in Qdrant.`,
     });
   };
 
   return (
-    <div className="p-6 font-mono">
-      {/* Top Breadcrumb & Quick Split Actions Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-800">
+    <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+      {/* Top Breadcrumb & Context Actions */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border-subtle">
         <div className="flex items-center gap-2 text-xs">
-          <Link href="/explorer" className="text-indigo-400 hover:underline">
-            &lt;- INDEX_EXPLORER
+          <Link
+            href="/explorer"
+            className="inline-flex items-center gap-1.5 font-medium text-text-secondary hover:text-text-primary transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Knowledge Base</span>
           </Link>
-          <span className="text-slate-600">//</span>
-          <span className="text-slate-300">{article.categoryName.toUpperCase()}</span>
-          <span className="text-slate-600">//</span>
-          <span className="font-bold text-white">{article.id.toUpperCase()}</span>
+          <span className="text-text-muted">/</span>
+          <span className="text-text-secondary">{article.categoryName}</span>
+          <span className="text-text-muted">/</span>
+          <span className="font-mono font-medium text-text-primary">
+            {article.id.toUpperCase()}
+          </span>
         </div>
 
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
           <button
-            onClick={() => {
-              setAttachedSop(article);
-              setAiOpen(true);
-            }}
-            className="px-3 py-1.5 bg-emerald-600 border border-emerald-400 font-bold text-white shadow-brutal hover:bg-emerald-500"
-          >
-            [RUN /AI CONTEXT AUDIT ON THIS SOP]
-          </button>
-          <button
+            type="button"
             onClick={() => {
               const other = articles.find((a) => a.id !== article.id) || articles[0];
               setCompareSopId(other.id);
             }}
-            className="px-3 py-1.5 border border-slate-700 bg-slate-900 text-slate-200 hover:border-indigo-500"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-subtle bg-surface hover:bg-secondary font-medium text-text-primary shadow-quiet transition-colors"
           >
-            [OPEN SIDE-BY-SIDE SPLIT COMPARE]
+            <Columns className="w-3.5 h-3.5 text-text-muted" />
+            <span>Split Compare</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setAttachedSop(article);
+              setAiOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-accent hover:bg-accent-hover font-medium text-white shadow-quiet transition-colors"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Ask AI About This SOP</span>
           </button>
         </div>
       </div>
 
-      {/* 70% Reading Pane / 30% Technical Metadata Inspector Split (Section 3.F) */}
-      <div className="grid grid-cols-1 xl:grid-cols-10 gap-6">
-        {/* LEFT 70% (7 cols): High-Fidelity Markdown SOP Reading Canvas */}
-        <div className="xl:col-span-7 space-y-5">
-          <div className="border border-slate-800 bg-slate-900/90 p-6 shadow-brutal space-y-4">
+      {/* Main Editorial Reading Layout: 8 Cols Content / 4 Cols Metadata & TOC */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
+        {/* Left 8 Cols: Editorial Document Surface */}
+        <div className="xl:col-span-8 space-y-6">
+          <article className="rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8 shadow-quiet space-y-6">
+            {/* Document Badges */}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span
-                className="px-2 py-0.5 text-[10px] font-bold border uppercase"
-                style={{
-                  borderColor: article.categoryColorHex,
-                  color: article.categoryColorHex,
-                }}
-              >
-                SOP // {article.categoryName}
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary text-xs font-medium text-text-primary">
+                <span
+                  className="w-2 h-2 rounded-full"
+                  style={{ backgroundColor: article.categoryColorHex }}
+                />
+                {article.categoryName}
               </span>
-              <span
-                className={`px-2 py-0.5 text-[10px] font-bold uppercase border ${
-                  article.validationState === 'authoritative'
-                    ? 'bg-emerald-950 border-emerald-500 text-emerald-300'
-                    : 'bg-rose-950 border-rose-500 text-rose-300'
-                }`}
-              >
-                STATE: {article.validationState} // VERSION v{article.version}
+
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-xs px-2.5 py-0.5 rounded-md bg-secondary text-text-secondary">
+                  v{article.version}
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                    article.validationState === 'authoritative'
+                      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                      : 'bg-amber-500/15 text-amber-700 dark:text-amber-400'
+                  }`}
+                >
+                  {article.validationState === 'authoritative' ? (
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  ) : (
+                    <AlertTriangle className="w-3.5 h-3.5" />
+                  )}
+                  {article.validationState === 'authoritative'
+                    ? 'Verified Authoritative'
+                    : 'Review Required'}
+                </span>
+              </div>
+            </div>
+
+            {/* Title & Abstract */}
+            <div className="space-y-2">
+              <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-text-primary leading-tight">
+                {article.title}
+              </h1>
+              <p className="text-sm text-text-secondary leading-relaxed">
+                {article.description}
+              </p>
+            </div>
+
+            {/* Author & Timestamp Strip */}
+            <div className="flex flex-wrap items-center gap-4 text-xs text-text-secondary py-3 border-y border-border-subtle">
+              <span className="inline-flex items-center gap-1.5">
+                <User className="w-3.5 h-3.5 text-text-muted" />
+                <span>{article.authorName}</span>
+              </span>
+              <span>•</span>
+              <span className="inline-flex items-center gap-1.5 tabular-nums">
+                <Clock className="w-3.5 h-3.5 text-text-muted" />
+                <span>Updated {article.updatedAt.slice(0, 10)}</span>
+              </span>
+              <span>•</span>
+              <span className="inline-flex items-center gap-1.5 tabular-nums">
+                <Eye className="w-3.5 h-3.5 text-text-muted" />
+                <span>{article.viewCount} views</span>
               </span>
             </div>
 
-            <h1 className="text-2xl font-extrabold text-white tracking-tight">
-              {article.title}
-            </h1>
-
-            <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-400 pb-3 border-b border-slate-800">
-              <span>AUTHOR: {article.authorName}</span>
-              <span>|</span>
-              <span>UPDATED: {article.updatedAt.slice(0, 10)}</span>
-              <span>|</span>
-              <span>VERSION: v{article.version}</span>
-              <span>|</span>
-              <span>READS: {article.viewCount}</span>
-            </div>
-
-            {/* Structured SOP Content Blocks */}
-            <div className="space-y-4 pt-2 text-sm text-slate-200 leading-relaxed">
+            {/* Formatted Document Body */}
+            <div className="space-y-6 pt-2 text-sm text-text-primary leading-relaxed">
               {article.content.split('\n\n').map((block, i) => {
                 if (block.startsWith('#')) {
                   const lines = block.split('\n');
                   const headerText = lines[0].replace(/^#+\s*/, '');
                   const rest = lines.slice(1).join('\n');
                   return (
-                    <div key={i} className="pt-2 space-y-2">
-                      <h2 className="text-base font-extrabold text-indigo-300 border-l-2 border-indigo-500 pl-3">
-                        {headerText}
+                    <div key={i} className="space-y-2.5 pt-2">
+                      <h2 className="text-base sm:text-lg font-semibold text-text-primary flex items-center gap-2">
+                        <span className="w-1.5 h-5 rounded-full bg-accent inline-block" />
+                        <span>{headerText}</span>
                       </h2>
                       {rest && (
-                        <div className="whitespace-pre-line text-xs text-slate-300 pl-3">
+                        <div className="whitespace-pre-line text-sm text-text-secondary pl-3.5 leading-relaxed">
                           {rest}
                         </div>
                       )}
@@ -194,46 +283,50 @@ export default function MultiPaneArticleCanvasPage() {
                 return (
                   <div
                     key={i}
-                    className="whitespace-pre-line text-xs text-slate-300 pl-3"
+                    className="whitespace-pre-line text-sm text-text-secondary pl-3.5 leading-relaxed"
                   >
                     {block}
                   </div>
                 );
               })}
             </div>
-          </div>
+          </article>
 
-          {/* Binary Confirmation Box ([PASS / FAIL]) + Unmasked Code Block Revision Terminal */}
-          <div className="border border-slate-700 bg-slate-900 p-5 shadow-brutal space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Document Verification & Revision Card */}
+          <div className="rounded-2xl border border-border-subtle bg-surface p-6 shadow-quiet space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <div className="text-[10px] font-bold text-indigo-400 uppercase">
-                  // OPERATIONAL DIAGNOSTIC &amp; HELPFULNESS GATE
-                </div>
-                <div className="text-xs font-bold text-white">
-                  Did this SOP pass operational accuracy verification?
-                </div>
+                <h3 className="text-sm font-semibold text-text-primary">
+                  Document Accuracy &amp; Verification
+                </h3>
+                <p className="text-xs text-text-secondary mt-0.5">
+                  Confirm this SOP reflects current agency policy or submit a revision update
+                </p>
               </div>
-              <div className="flex items-center gap-2 text-xs">
+              <div className="flex items-center gap-2.5 text-xs shrink-0">
                 <button
+                  type="button"
                   onClick={handlePassVerification}
-                  className={`px-4 py-1.5 border font-bold ${
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border font-medium transition-colors ${
                     verificationChoice === 'PASS'
-                      ? 'bg-emerald-600 border-emerald-300 text-white'
-                      : 'bg-slate-950 border-emerald-600 text-emerald-400 hover:bg-emerald-950'
+                      ? 'bg-emerald-600 border-emerald-600 text-white'
+                      : 'bg-surface border-border-subtle text-text-primary hover:bg-emerald-500/10 hover:border-emerald-500/40'
                   }`}
                 >
-                  [PASS // {article.helpfulCount}]
+                  <ThumbsUp className="w-3.5 h-3.5" />
+                  <span>Verified ({article.helpfulCount})</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => setVerificationChoice('FAIL')}
-                  className={`px-4 py-1.5 border font-bold ${
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border font-medium transition-colors ${
                     verificationChoice === 'FAIL'
-                      ? 'bg-rose-600 border-rose-300 text-white'
-                      : 'bg-slate-950 border-rose-600 text-rose-400 hover:bg-rose-950'
+                      ? 'bg-amber-600 border-amber-600 text-white'
+                      : 'bg-surface border-border-subtle text-text-primary hover:bg-amber-500/10 hover:border-amber-500/40'
                   }`}
                 >
-                  [FAIL // {article.notHelpfulCount}]
+                  <ThumbsDown className="w-3.5 h-3.5" />
+                  <span>Submit Revision ({article.notHelpfulCount})</span>
                 </button>
               </div>
             </div>
@@ -241,25 +334,32 @@ export default function MultiPaneArticleCanvasPage() {
             {verificationChoice === 'FAIL' && (
               <form
                 onSubmit={handleCommitFailRevision}
-                className="pt-3 border-t border-slate-800 space-y-2.5"
+                className="pt-4 border-t border-border-subtle space-y-3"
               >
-                <div className="text-[11px] font-bold text-rose-400">
-                  [UNMASKED REVISION TERMINAL] :: Enter contextual SOP correction to queue &amp; re-embed:
-                </div>
+                <label className="block text-xs font-medium text-text-primary">
+                  Propose SOP Amendment (Increments version and re-indexes vector chunks)
+                </label>
                 <textarea
                   rows={4}
                   autoFocus
                   value={revisionPatchText}
                   onChange={(e) => setRevisionPatchText(e.target.value)}
-                  placeholder="Enter updated policy clause, SLA threshold, or command snippet..."
-                  className="w-full bg-slate-950 border border-rose-500 p-3 text-xs text-emerald-300 outline-none"
+                  placeholder="Describe the updated SLA, pricing boundary, or operational step..."
+                  className="w-full rounded-xl bg-secondary/50 border border-border-subtle p-3.5 text-xs text-text-primary outline-none focus:bg-surface focus:border-accent leading-relaxed"
                 />
-                <div className="flex justify-end">
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setVerificationChoice(null)}
+                    className="px-3.5 py-1.5 rounded-lg border border-border-subtle text-xs text-text-secondary"
+                  >
+                    Cancel
+                  </button>
                   <button
                     type="submit"
-                    className="px-4 py-1.5 bg-rose-600 border border-rose-400 text-xs font-bold text-white hover:bg-rose-500"
+                    className="px-4 py-1.5 rounded-lg bg-accent hover:bg-accent-hover text-xs font-medium text-white shadow-quiet"
                   >
-                    COMMIT REVISION &amp; INCREMENT VERSION -&gt;
+                    Publish Revision
                   </button>
                 </div>
               </form>
@@ -267,61 +367,73 @@ export default function MultiPaneArticleCanvasPage() {
           </div>
         </div>
 
-        {/* RIGHT 30% (3 cols): Sticky Technical Metadata Inspector & TOC */}
-        <div className="xl:col-span-3 space-y-4">
-          {/* Sticky Monospace Navigation Tree (On This Page) */}
-          <div className="border border-slate-800 bg-slate-900 p-4 shadow-brutal space-y-2.5">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-400 border-b border-slate-800 pb-1.5">
-              ON THIS PAGE // OUTLINE TREE
+        {/* Right 4 Cols: Outline & Technical Metadata Sidebar */}
+        <div className="xl:col-span-4 space-y-5">
+          {/* Table of Contents */}
+          <div className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-quiet space-y-3">
+            <div className="flex items-center gap-2 text-xs font-semibold text-text-primary pb-2 border-b border-border-subtle">
+              <BookOpen className="w-3.5 h-3.5 text-accent" />
+              <span>On This Page</span>
             </div>
             <div className="space-y-1">
               {headings.map((h, idx) => (
                 <button
                   key={idx}
                   onClick={() => setActiveHeaderIdx(idx)}
-                  className={`w-full text-left px-2.5 py-1.5 text-xs border-l-2 transition-colors ${
+                  className={`w-full text-left px-3 py-1.5 rounded-lg text-xs transition-colors ${
                     activeHeaderIdx === idx
-                      ? 'border-l-emerald-400 bg-slate-950 text-emerald-300 font-bold'
-                      : 'border-l-slate-800 text-slate-400 hover:text-white'
+                      ? 'bg-accent-soft text-accent font-medium'
+                      : 'text-text-secondary hover:bg-secondary hover:text-text-primary'
                   }`}
                 >
-                  • {h}
+                  {h}
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Active Version Manifest & RBAC Security Clearance */}
-          <div className="border border-slate-800 bg-slate-900 p-4 shadow-brutal space-y-3 text-xs">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-cyan-400 border-b border-slate-800 pb-1.5">
-              TECHNICAL METADATA INSPECTOR
+          {/* Document Metadata & Permissions */}
+          <div className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-quiet space-y-4 text-xs">
+            <div className="flex items-center gap-2 font-semibold text-text-primary pb-2 border-b border-border-subtle">
+              <FileText className="w-3.5 h-3.5 text-accent" />
+              <span>Document Metadata</span>
             </div>
-            <div className="space-y-1.5 text-[11px]">
-              <div className="flex justify-between">
-                <span className="text-slate-500">NODE_ID:</span>
-                <span className="text-white font-bold">{article.id.toUpperCase()}</span>
+
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-text-muted">Document ID</span>
+                <span className="font-mono font-medium text-text-primary">
+                  {article.id.toUpperCase()}
+                </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">DEPARTMENT:</span>
-                <span className="text-white">{article.department}</span>
+              <div className="flex items-center justify-between">
+                <span className="text-text-muted">Department</span>
+                <span className="font-medium text-text-primary">{article.department}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">VECTOR_MODEL:</span>
-                <span className="text-emerald-400">text-embedding-3-large</span>
+              <div className="flex items-center justify-between">
+                <span className="text-text-muted">Version</span>
+                <span className="font-mono font-medium text-text-primary">
+                  v{article.version}
+                </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">CHUNK_POLICY:</span>
-                <span className="text-slate-300">600 tok / 100 ovlp</span>
+              <div className="flex items-center justify-between">
+                <span className="text-text-muted">Chunk Strategy</span>
+                <span className="font-mono text-[11px] text-text-secondary">
+                  600 tokens / 100 overlap
+                </span>
               </div>
             </div>
 
-            <div className="pt-2 border-t border-slate-800">
-              <div className="text-[10px] text-slate-400 mb-1">AUTHORIZED RBAC ROLES:</div>
-              <div className="flex flex-wrap gap-1">
+            <div className="pt-3 border-t border-border-subtle space-y-2">
+              <div className="flex items-center gap-1.5 text-text-muted font-medium">
+                <Shield className="w-3.5 h-3.5" />
+                <span>Authorized Roles</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
                 {article.accessLevel.map((role) => (
                   <span
                     key={role}
-                    className="px-1.5 py-0.5 text-[10px] uppercase bg-indigo-950 border border-indigo-500 text-indigo-300 font-bold"
+                    className="px-2.5 py-0.5 rounded-full bg-secondary text-text-primary font-medium capitalize text-[11px]"
                   >
                     {role}
                   </span>
@@ -329,13 +441,16 @@ export default function MultiPaneArticleCanvasPage() {
               </div>
             </div>
 
-            <div className="pt-2 border-t border-slate-800">
-              <div className="text-[10px] text-slate-400 mb-1">INDEXED TAGS:</div>
-              <div className="flex flex-wrap gap-1">
+            <div className="pt-3 border-t border-border-subtle space-y-2">
+              <div className="flex items-center gap-1.5 text-text-muted font-medium">
+                <Tag className="w-3.5 h-3.5" />
+                <span>Tags</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
                 {article.tags.map((t) => (
                   <span
                     key={t}
-                    className="px-1.5 py-0.5 text-[10px] bg-slate-950 border border-slate-800 text-slate-300"
+                    className="px-2 py-0.5 rounded-md bg-secondary text-text-secondary text-[11px]"
                   >
                     #{t}
                   </span>

@@ -1,29 +1,72 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useAtom } from 'jotai';
 import {
   sopArticlesAtom,
+  taxonomyListAtom,
   knowledgeGapsAtom,
   activeOperatorAtom,
   aiSplitPaneOpenAtom,
   systemToastAtom,
 } from '@/store/workspace-atoms';
-import { aiTerminalMessagesAtom } from '@/store/query-atoms';
+import { aiTerminalMessagesAtom, recentSearchesAtom } from '@/store/query-atoms';
+import {
+  Search,
+  Sparkles,
+  FileText,
+  AlertTriangle,
+  ExternalLink,
+  CheckCircle2,
+  Plus,
+  Clock,
+  Tag,
+  Folder,
+  User,
+} from 'lucide-react';
 
-export default function DeepQuerySyntacticalTerminalPage() {
+function highlightTerm(text: string, query: string) {
+  if (!query || query.trim().length < 2) return text;
+  const escaped = query.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const parts = text.split(new RegExp(`(${escaped})`, 'gi'));
+  return parts.map((part, idx) =>
+    part.toLowerCase() === query.trim().toLowerCase() ? (
+      <mark
+        key={idx}
+        className="bg-amber-400/25 text-text-primary font-semibold rounded px-0.5"
+      >
+        {part}
+      </mark>
+    ) : (
+      <React.Fragment key={idx}>{part}</React.Fragment>
+    )
+  );
+}
+
+function AdvancedSearchContent() {
+  const searchParams = useSearchParams();
   const [articles] = useAtom(sopArticlesAtom);
+  const [categories] = useAtom(taxonomyListAtom);
   const [gaps, setGaps] = useAtom(knowledgeGapsAtom);
   const [operator] = useAtom(activeOperatorAtom);
   const [, setAiOpen] = useAtom(aiSplitPaneOpenAtom);
   const [, setMessages] = useAtom(aiTerminalMessagesAtom);
+  const [recentSearches, setRecentSearches] = useAtom(recentSearchesAtom);
   const [, setToast] = useAtom(systemToastAtom);
 
   const [rawQuery, setRawQuery] = useState('');
   const [selectedCatPrefix, setSelectedCatPrefix] = useState('');
 
-  // Parse prefix modifiers (e.g. cat:devops owner:alex tag:pricing query:"redis")
+  useEffect(() => {
+    const qParam = searchParams?.get('q');
+    if (qParam) {
+      setRawQuery(qParam);
+    }
+  }, [searchParams]);
+
+  // Parse prefix modifiers (e.g. cat:devops owner:saurav tag:pricing query:"redis")
   const parseSyntax = (input: string) => {
     let text = input.trim();
     let cat = selectedCatPrefix;
@@ -56,7 +99,6 @@ export default function DeepQuerySyntacticalTerminalPage() {
   const { cat, owner, tag, cleanText } = parseSyntax(rawQuery);
 
   const results = articles.filter((a) => {
-    // RBAC Enforcement
     if (
       operator.role !== 'admin' &&
       operator.role !== 'founder' &&
@@ -88,9 +130,8 @@ export default function DeepQuerySyntacticalTerminalPage() {
     );
   });
 
-  // Section 7.2 & 7.3: Log Search Miss Event as Knowledge Gap
   const handleLogKnowledgeGap = () => {
-    const queryLabel = cleanText || rawQuery.trim() || 'Undocumented System Procedure';
+    const queryLabel = cleanText || rawQuery.trim() || 'Undocumented Procedure';
     const existing = gaps.find((g) => g.queryText.toLowerCase() === queryLabel.toLowerCase());
 
     if (existing) {
@@ -112,6 +153,8 @@ export default function DeepQuerySyntacticalTerminalPage() {
           status: 'unresolved',
           linkedEntryId: null,
           lastAskedAt: new Date().toISOString(),
+          assignedOwner: operator.name,
+          priority: 'medium',
         },
         ...gaps,
       ]);
@@ -119,7 +162,7 @@ export default function DeepQuerySyntacticalTerminalPage() {
 
     setToast({
       type: 'warning',
-      message: `Logged "${queryLabel}" as an active Knowledge Gap in the Admin Console Matrix!`,
+      message: `Logged "${queryLabel}" to Knowledge Gaps.`,
     });
   };
 
@@ -132,181 +175,252 @@ export default function DeepQuerySyntacticalTerminalPage() {
         id: `msg-${Date.now()}`,
         role: 'operator',
         text: q,
-        timestamp: new Date().toISOString().slice(11, 19) + ' UTC',
+        timestamp: new Date().toISOString().slice(11, 16) + ' UTC',
       },
     ]);
   };
 
   return (
-    <div className="p-6 space-y-5 font-mono">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+    <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-widest text-indigo-400">
-            // SECTION 3.G :: DEEP-QUERY SYNTACTICAL SEARCH TERMINAL
-          </div>
-          <h1 className="text-xl font-extrabold text-white">
-            GLOBAL REGEX, PREFIX MODIFIER &amp; QDRANT SEMANTIC INDEX
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-text-primary">
+            Advanced Search &amp; Semantic Discovery
           </h1>
+          <p className="text-xs sm:text-sm text-text-secondary mt-0.5">
+            Search across verified SOPs, category prefixes, authors, and vector-indexed knowledge
+          </p>
         </div>
         <button
+          type="button"
           onClick={handleDispatchToAi}
-          className="px-3 py-1.5 bg-emerald-600 border border-emerald-400 text-xs font-bold text-white shadow-brutal hover:bg-emerald-500"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-xs font-medium text-white shadow-quiet self-start sm:self-auto transition-colors"
         >
-          [SEND QUERY TO /AI RAG SPLIT -&gt;]
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>Synthesize with AI Assistant</span>
         </button>
       </div>
 
-      {/* Broad Command Field Accepting Prefix Modifiers */}
-      <div className="border-2 border-indigo-500 bg-slate-900 p-4 shadow-brutal space-y-3">
-        <div className="flex items-center gap-2 bg-slate-950 border border-slate-700 px-3 py-2.5">
-          <span className="text-xs font-extrabold text-emerald-400">QUERY_TERM://</span>
+      {/* Prominent Search Console Card */}
+      <div className="rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6 shadow-quiet space-y-4">
+        <div className="flex items-center gap-3 rounded-xl bg-secondary/50 border border-border-subtle px-4 py-3 focus-within:bg-surface focus-within:border-accent focus-within:shadow-quiet transition-all">
+          <Search className="w-4 h-4 text-accent shrink-0" />
           <input
             type="text"
             value={rawQuery}
             onChange={(e) => setRawQuery(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && results.length === 0 && rawQuery.trim()) {
-                handleLogKnowledgeGap();
+              if (e.key === 'Enter' && rawQuery.trim()) {
+                setRecentSearches((prev) =>
+                  [rawQuery.trim(), ...prev.filter((s) => s !== rawQuery.trim())].slice(0, 6)
+                );
+                if (results.length === 0) {
+                  handleLogKnowledgeGap();
+                }
               }
             }}
-            placeholder='Try prefix syntax: cat:devops query:"replica" | tag:pricing | or type an undocumented topic like "Redis Failover Runbook"...'
-            className="flex-1 bg-transparent text-xs text-white outline-none"
+            placeholder='Search documents or use filters like cat:devops query:"replica", tag:pricing, owner:elena...'
+            className="flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-muted"
           />
           {rawQuery && (
             <button
+              type="button"
               onClick={() => setRawQuery('')}
-              className="text-[10px] text-slate-400 hover:text-white"
+              className="text-xs text-text-muted hover:text-text-primary px-2 py-0.5 rounded"
             >
-              [CLEAR]
+              Clear
             </button>
           )}
         </div>
 
-        {/* Interactive Syntax Quick Injectors */}
-        <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
-          <span className="text-slate-500 font-bold">SYNTAX PRESETS:</span>
-          {[
-            'cat:sales query:"objections"',
-            'cat:devops query:"replica"',
-            'tag:onboarding',
-            'owner:elena',
-            'Redis Failover Runbook',
-          ].map((preset) => (
-            <button
-              key={preset}
-              onClick={() => setRawQuery(preset)}
-              className="px-2 py-0.5 border border-slate-700 bg-slate-950 text-slate-300 hover:border-indigo-400 hover:text-white"
-            >
-              {preset}
-            </button>
-          ))}
+        {/* Filter Presets & Recent Searches */}
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-text-muted font-medium mr-1">Quick Filters:</span>
+            {[
+              'cat:sales query:"objections"',
+              'cat:devops query:"replica"',
+              'tag:onboarding',
+              'owner:elena',
+              'How do we sell AI Automation services?',
+            ].map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => setRawQuery(preset)}
+                className="px-2.5 py-1 rounded-lg border border-border-subtle bg-secondary/40 text-text-secondary hover:bg-secondary hover:text-text-primary transition-colors"
+              >
+                {preset}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-1.5 text-[11px] text-text-muted">
+            <Clock className="w-3.5 h-3.5" />
+            <span>Recent:</span>
+            {recentSearches.slice(0, 3).map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => setRawQuery(r)}
+                className="hover:text-accent underline"
+              >
+                {r}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* Section 7.2: Graceful Failure UI Mitigation when Engine Returns 0 Hits */}
+      {/* Zero Results — Graceful Knowledge Gap Logging */}
       {results.length === 0 ? (
-        <div className="border-2 border-amber-500 bg-amber-950/20 p-6 shadow-brutal space-y-4">
-          <div className="flex items-center justify-between">
-            <span className="px-2 py-0.5 text-xs font-extrabold bg-amber-500 text-slate-950">
-              [!] SEARCH_MISS_EVENT // 0 AUTHORITATIVE NODES MATCHED
+        <div className="rounded-2xl border border-amber-500/40 bg-amber-500/5 p-8 shadow-quiet space-y-4">
+          <div className="flex items-start gap-3">
+            <span className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-5 h-5" />
             </span>
-            <span className="text-xs text-amber-300 font-bold">
-              ZERO-HALLUCINATION POLICY ACTIVE
-            </span>
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <h2 className="text-base font-semibold text-text-primary">
+                  No verified company knowledge found
+                </h2>
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-700 dark:text-amber-400">
+                  Zero-Hallucination Policy
+                </span>
+              </div>
+              <p className="text-xs text-text-secondary max-w-2xl leading-relaxed">
+                No verified SOP matched &ldquo;{rawQuery}&rdquo;. Log this query to the Knowledge
+                Gaps panel so department leads can author an authoritative SOP.
+              </p>
+            </div>
           </div>
 
-          <div className="p-3 border border-amber-500/60 bg-slate-950 text-xs text-amber-200 font-bold">
-            [!] Target structure undocumented. Select [ENTER] or click below to log &ldquo;
-            {rawQuery}&rdquo; as an active Knowledge Gap.
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 pl-13">
             <button
+              type="button"
               onClick={handleLogKnowledgeGap}
-              className="px-4 py-2 bg-amber-500 text-slate-950 text-xs font-extrabold hover:bg-amber-400"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs font-medium text-white shadow-quiet transition-colors"
             >
-              [ENTER] LOG QUERY AS ACTIVE KNOWLEDGE GAP -&gt;
+              <Plus className="w-3.5 h-3.5" />
+              <span>Log as Active Knowledge Gap</span>
             </button>
             <Link
               href="/console"
-              className="px-3 py-2 border border-slate-700 bg-slate-900 text-xs text-slate-200 hover:border-amber-400"
+              className="px-4 py-2 rounded-lg border border-border-subtle bg-surface hover:bg-secondary text-xs font-medium text-text-primary transition-colors"
             >
-              [VIEW KNOWLEDGE GAPS MATRIX]
+              Open Knowledge Gaps Dashboard
             </Link>
           </div>
         </div>
       ) : (
-        /* Stacked Rows Highlighting Matched Substrings with System File Paths */
+        /* Matched Documents List with Term Highlighting */
         <div className="space-y-3">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>MATCHED AUTHORITATIVE NODES: ({results.length})</span>
-            <span>RBAC CLEARANCE: {operator.role.toUpperCase()}</span>
+          <div className="flex items-center justify-between text-xs text-text-secondary px-1">
+            <span>
+              Showing <strong className="text-text-primary">{results.length}</strong> verified
+              documents
+            </span>
+            <span>Access tier: {operator.role}</span>
           </div>
 
-          {results.map((item) => {
-            const sysPath = `/workspace/kb/${item.department.toLowerCase().replace(/\s+/g, '-')}/${item.id}.md`;
+          <div className="space-y-3">
+            {results.map((item) => {
+              const sysPath = `/workspace/kb/${item.department
+                .toLowerCase()
+                .replace(/\s+/g, '-')}/${item.id}.md`;
 
-            return (
-              <div
-                key={item.id}
-                className="border border-slate-800 bg-slate-900/90 p-4 shadow-brutal hover:border-indigo-500 transition-colors space-y-2"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                  <span className="px-2 py-0.5 bg-slate-950 border border-slate-800 text-cyan-400 font-bold">
-                    {sysPath}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`px-1.5 py-0.5 text-[10px] font-bold uppercase border ${
-                        item.validationState === 'authoritative'
-                          ? 'bg-emerald-950 border-emerald-500 text-emerald-300'
-                          : 'bg-rose-950 border-rose-500 text-rose-300'
-                      }`}
-                    >
-                      [{item.validationState.toUpperCase()} // v{item.version}]
-                    </span>
-                    <span className="text-slate-400">SIG: {item.authorName}</span>
+              return (
+                <div
+                  key={item.id}
+                  className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-quiet hover:shadow-quiet-md hover:border-border-strong transition-all space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-secondary text-text-primary font-medium text-[11px]">
+                        <span
+                          className="w-1.5 h-1.5 rounded-full"
+                          style={{ backgroundColor: item.categoryColorHex }}
+                        />
+                        {item.categoryName}
+                      </span>
+                      <span className="font-mono text-[11px] text-text-muted">{sysPath}</span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
+                          item.validationState === 'authoritative'
+                            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                            : 'bg-amber-500/15 text-amber-700 dark:text-amber-400'
+                        }`}
+                      >
+                        {item.validationState === 'authoritative' ? (
+                          <CheckCircle2 className="w-3 h-3" />
+                        ) : (
+                          <AlertTriangle className="w-3 h-3" />
+                        )}
+                        {item.validationState === 'authoritative' ? 'Verified' : 'Needs Review'} • v
+                        {item.version}
+                      </span>
+                    </div>
                   </div>
-                </div>
 
-                <div className="flex items-center justify-between gap-4">
-                  <div>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="space-y-1">
+                      <Link
+                        href={`/articles/${item.id}`}
+                        className="text-base font-semibold text-text-primary hover:text-accent transition-colors"
+                      >
+                        {highlightTerm(item.title, cleanText)}
+                      </Link>
+                      <p className="text-xs text-text-secondary leading-relaxed">
+                        {highlightTerm(item.description, cleanText)}
+                      </p>
+                    </div>
                     <Link
                       href={`/articles/${item.id}`}
-                      className="text-sm font-extrabold text-white hover:text-indigo-300"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-secondary hover:bg-accent hover:text-white text-xs font-medium text-text-primary shrink-0 self-start sm:self-center transition-colors"
                     >
-                      {item.title}
+                      <span>Open Document</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
                     </Link>
-                    <p className="text-xs text-slate-300 mt-1">{item.description}</p>
                   </div>
-                  <Link
-                    href={`/articles/${item.id}`}
-                    className="px-3 py-1.5 bg-indigo-600 border border-indigo-400 text-xs font-bold text-white shrink-0 hover:bg-indigo-500"
-                  >
-                    INSPECT -&gt;
-                  </Link>
-                </div>
 
-                <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-800/80 text-[10px]">
-                  <span className="text-slate-500">TAGS:</span>
-                  {item.tags.map((t) => (
-                    <span
-                      key={t}
-                      className={`px-1.5 py-0.2 border ${
-                        cleanText && t.toLowerCase().includes(cleanText.toLowerCase())
-                          ? 'bg-amber-500 text-slate-950 border-amber-300 font-bold'
-                          : 'bg-slate-950 border-slate-800 text-slate-400'
-                      }`}
-                    >
-                      #{t}
-                    </span>
-                  ))}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border-subtle text-[11px] text-text-muted">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {item.tags.map((t) => (
+                        <span
+                          key={t}
+                          className={`px-2 py-0.5 rounded-md ${
+                            cleanText && t.toLowerCase().includes(cleanText.toLowerCase())
+                              ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 font-semibold'
+                              : 'bg-secondary text-text-secondary'
+                          }`}
+                        >
+                          #{t}
+                        </span>
+                      ))}
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span>Author: {item.authorName}</span>
+                      <span>•</span>
+                      <span className="tabular-nums">{item.viewCount} views</span>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       )}
     </div>
+  );
+}
+
+export default function AdvancedSearchPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-xs text-text-muted">Loading search workspace...</div>}>
+      <AdvancedSearchContent />
+    </Suspense>
   );
 }

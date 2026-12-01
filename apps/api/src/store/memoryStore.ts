@@ -503,88 +503,17 @@ export const gaps: GapRecord[] = [
 export const members: MemberRecord[] = [
   {
     id: 'usr-founder-01',
-    name: 'Alex Mercer',
+    name: 'Saurav Sahlot',
     email: 'founder@agencybrain.ai',
     role: 'founder',
     department: 'Executive Ops',
-    assignedNodesCount: 18,
-    lastActiveEpoch: '2026-11-27T16:50:00Z',
-    status: 'active',
-  },
-  {
-    id: 'usr-mgr-01',
-    name: 'Elena Vance',
-    email: 'elena@agencybrain.ai',
-    role: 'manager',
-    department: 'Operations',
-    assignedNodesCount: 14,
-    lastActiveEpoch: '2026-11-27T16:40:00Z',
-    status: 'active',
-  },
-  {
-    id: 'usr-eng-01',
-    name: 'Marcus Chen',
-    email: 'marcus@agencybrain.ai',
-    role: 'manager',
-    department: 'Engineering',
-    assignedNodesCount: 11,
-    lastActiveEpoch: '2026-11-27T16:15:00Z',
-    status: 'active',
-  },
-  {
-    id: 'usr-mem-01',
-    name: 'Jordan Hayes',
-    email: 'jordan@agencybrain.ai',
-    role: 'member',
-    department: 'Sales',
-    assignedNodesCount: 4,
-    lastActiveEpoch: '2026-11-27T15:30:00Z',
-    status: 'active',
-  },
-  {
-    id: 'usr-mem-02',
-    name: 'Priya Nair',
-    email: 'priya@agencybrain.ai',
-    role: 'member',
-    department: 'Engineering',
     assignedNodesCount: 6,
-    lastActiveEpoch: '2026-11-27T14:55:00Z',
-    status: 'active',
-  },
-  {
-    id: 'usr-guest-01',
-    name: 'Devon Brooks (Contractor)',
-    email: 'devon.contractor@agencybrain.ai',
-    role: 'guest',
-    department: 'Design Ops',
-    assignedNodesCount: 1,
-    lastActiveEpoch: '2026-11-26T17:10:00Z',
+    lastActiveEpoch: new Date().toISOString(),
     status: 'active',
   },
 ];
 
-export const invites: InviteRecord[] = [
-  {
-    id: 'inv-01',
-    email: 'sarah.tpm@agencybrain.ai',
-    role: 'manager',
-    department: 'Client Management',
-    invitedBy: 'Alex Mercer',
-    token: 'inv_tok_98234a',
-    status: 'pending',
-    createdAt: '2026-11-26T12:00:00Z',
-  },
-  {
-    id: 'inv-02',
-    email: 'liam.dev@agencybrain.ai',
-    role: 'member',
-    department: 'Engineering',
-    invitedBy: 'Marcus Chen',
-    token: 'inv_tok_77129b',
-    status: 'pending',
-    createdAt: '2026-11-27T09:30:00Z',
-  },
-];
+export const invites: InviteRecord[] = [];
 
 export const rbacPolicies: PolicyRecord[] = [
   {

@@ -8,28 +8,36 @@ import {
   freeAiVaultAtom,
   FREE_AI_MODELS_LIST,
   FreeAiProviderId,
+  themeModeAtom,
 } from '@/store/workspace-atoms';
+import {
+  Sparkles,
+  Server,
+  Palette,
+  ShieldCheck,
+  ExternalLink,
+  CheckCircle2,
+  Save,
+  Sun,
+  Moon,
+  Key,
+} from 'lucide-react';
 
-type ManifestTab =
-  | 'FREE_AI_MODELS_&_KEYS'
-  | 'INFRASTRUCTURE'
-  | 'BRANDING_MANIFEST'
-  | 'CRYPTOGRAPHIC_PROFILES';
+type SettingsTab = 'ai_models' | 'infrastructure' | 'appearance' | 'security';
 
-export default function ManifestControlCenterPage() {
+export default function SettingsPage() {
   const [operator, setOperator] = useAtom(activeOperatorAtom);
   const [, setToast] = useAtom(systemToastAtom);
   const [vault, setVault] = useAtom(freeAiVaultAtom);
+  const [theme, setTheme] = useAtom(themeModeAtom);
 
-  const [activeTab, setActiveTab] = useState<ManifestTab>('FREE_AI_MODELS_&_KEYS');
+  const [activeTab, setActiveTab] = useState<SettingsTab>('ai_models');
   const [showKey, setShowKey] = useState(false);
   const [customDomain, setCustomDomain] = useState('kb.nexusagency.io');
   const [dnsStatus, setDnsStatus] = useState<'IDLE' | 'CHECKING' | 'VERIFIED'>('VERIFIED');
   const [qdrantUrl, setQdrantUrl] = useState('http://localhost:6333');
   const [chunkSize, setChunkSize] = useState('600');
   const [chunkOverlap, setChunkOverlap] = useState('100');
-  const [primaryAccentHex, setPrimaryAccentHex] = useState('#4f46e5');
-  const [secondaryAccentHex, setSecondaryAccentHex] = useState('#10b981');
 
   const activeModelMeta =
     FREE_AI_MODELS_LIST.find((m) => m.modelId === vault.model) || FREE_AI_MODELS_LIST[0];
@@ -43,19 +51,19 @@ export default function ManifestControlCenterPage() {
     if (k.startsWith('AIza')) {
       detectedProvider = 'gemini';
       detectedModel = 'gemini-2.5-flash';
-      detectedEmbed = 'text-embedding-004 (Gemini Free 768d)';
+      detectedEmbed = 'text-embedding-004 (Gemini 768d)';
     } else if (k.startsWith('gsk_')) {
       detectedProvider = 'groq';
       detectedModel = 'llama-3.3-70b-versatile';
-      detectedEmbed = 'BAAI/bge-small-en-v1.5 (Free Local 384d)';
+      detectedEmbed = 'BAAI/bge-small-en-v1.5 (384d)';
     } else if (k.startsWith('sk-or-')) {
       detectedProvider = 'openrouter';
       detectedModel = 'meta-llama/llama-3.3-70b-instruct:free';
-      detectedEmbed = 'BAAI/bge-small-en-v1.5 (Free Local 384d)';
+      detectedEmbed = 'BAAI/bge-small-en-v1.5 (384d)';
     } else if (k.startsWith('hf_')) {
       detectedProvider = 'huggingface';
       detectedModel = 'mistralai/Mistral-7B-Instruct-v0.3';
-      detectedEmbed = 'BAAI/bge-small-en-v1.5 (HF Free 384d)';
+      detectedEmbed = 'BAAI/bge-small-en-v1.5 (384d)';
     }
 
     setVault({
@@ -72,12 +80,12 @@ export default function ManifestControlCenterPage() {
       setDnsStatus('VERIFIED');
       setToast({
         type: 'success',
-        message: `DNS CNAME lookup verified for '${customDomain}' -> cname.agencybrain.ai.`,
+        message: `DNS CNAME verified for '${customDomain}'.`,
       });
     }, 300);
   };
 
-  const handleSaveManifest = async (e: React.FormEvent) => {
+  const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       await fetch('http://localhost:4000/api/config/ai', {
@@ -90,119 +98,127 @@ export default function ManifestControlCenterPage() {
         }),
       });
     } catch {
-      // Continues in client-side mode if backend server isn't running
+      // Continues in client-side mode if Express server isn't running
     }
     setToast({
       type: 'success',
-      message: `Saved Free AI configuration: [${vault.provider.toUpperCase()} // ${vault.model}]`,
+      message: `Saved workspace settings and active AI model (${vault.provider.toUpperCase()} / ${vault.model}).`,
     });
   };
 
   return (
-    <div className="p-6 space-y-6 font-mono">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+    <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-widest text-indigo-400">
-            // SECTION 3.K :: MANIFEST CONTROL CENTER &amp; FREE AI API KEY VAULT
-          </div>
-          <h1 className="text-xl font-extrabold text-white">
-            100% FREE AI MODELS, API KEYS, INFRASTRUCTURE &amp; SECURITY MANIFEST
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-text-primary">
+            Workspace Settings
           </h1>
+          <p className="text-xs sm:text-sm text-text-secondary mt-0.5">
+            Configure AI models, API keys, Qdrant vector chunking, theme preferences, and security policies
+          </p>
         </div>
-        <span className="px-2.5 py-1 text-xs border border-emerald-500 bg-emerald-950/60 text-emerald-300 font-bold">
-          ACTIVE FREE MODEL: {vault.provider.toUpperCase()} // {vault.model}
+        <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-accent-soft text-accent text-xs font-medium self-start sm:self-auto">
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>Active Model: {activeModelMeta.displayName}</span>
         </span>
       </div>
 
-      {/* 4-Layer Tabbed Navigation Strip */}
-      <div className="flex flex-wrap gap-2 border-b border-slate-800 pb-3">
+      {/* Navigation Tabs */}
+      <div className="flex flex-wrap gap-2 border-b border-border-subtle pb-3">
         {(
           [
-            'FREE_AI_MODELS_&_KEYS',
-            'INFRASTRUCTURE',
-            'BRANDING_MANIFEST',
-            'CRYPTOGRAPHIC_PROFILES',
-          ] as ManifestTab[]
-        ).map((tab) => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`px-4 py-2 text-xs font-extrabold border transition-colors ${
-              activeTab === tab
-                ? 'bg-indigo-600 border-indigo-400 text-white shadow-brutal'
-                : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
-            }`}
-          >
-            [{tab}]
-          </button>
-        ))}
+            { id: 'ai_models', label: 'AI Models & API Keys', icon: Sparkles },
+            { id: 'infrastructure', label: 'Vector DB & Domain', icon: Server },
+            { id: 'appearance', label: 'Workspace & Theme', icon: Palette },
+            { id: 'security', label: 'Security & Guardrails', icon: ShieldCheck },
+          ] as const
+        ).map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-all ${
+                active
+                  ? 'bg-accent text-white shadow-quiet'
+                  : 'bg-surface border border-border-subtle text-text-secondary hover:text-text-primary hover:bg-secondary'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
-      <form onSubmit={handleSaveManifest} className="max-w-5xl space-y-5">
-        {activeTab === 'FREE_AI_MODELS_&_KEYS' && (
-          <div className="border-2 border-emerald-500 bg-slate-900 p-6 shadow-brutal space-y-5 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+      <form onSubmit={handleSaveSettings} className="space-y-6">
+        {activeTab === 'ai_models' && (
+          <div className="rounded-2xl border border-border-subtle bg-surface p-6 shadow-quiet space-y-6 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border-subtle">
               <div>
-                <div className="text-[10px] font-bold text-emerald-400">
-                  // ZERO-COST RAG BACKBONE (NO PAID OPENAI/CLAUDE SUBSCRIPTION REQUIRED)
-                </div>
-                <h2 className="text-base font-extrabold text-white">
-                  CONFIGURE FREE AI PROVIDER, EMBEDDINGS &amp; API KEY
+                <h2 className="text-base font-semibold text-text-primary">
+                  AI Provider &amp; API Key Configuration
                 </h2>
+                <p className="text-xs text-text-secondary mt-0.5">
+                  Connect Google Gemini, Groq Cloud, OpenRouter, or HuggingFace for grounded RAG synthesis
+                </p>
               </div>
               <a
                 href={activeModelMeta.getKeyUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="px-3 py-1.5 bg-emerald-600 border border-emerald-300 font-bold text-white hover:bg-emerald-500"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-accent-soft text-accent font-medium hover:bg-accent hover:text-white transition-colors"
               >
-                [GET FREE {vault.provider.toUpperCase()} API KEY -&gt;]
+                <Key className="w-3.5 h-3.5" />
+                <span>Get Free {vault.provider.toUpperCase()} Key</span>
+                <ExternalLink className="w-3 h-3" />
               </a>
             </div>
 
-            {/* Dynamic API Key Input with Auto-Detection */}
-            <div className="p-4 border border-slate-800 bg-slate-950 space-y-2">
-              <label className="block text-[11px] font-bold text-emerald-300">
-                PASTE YOUR FREE API KEY (AUTO-DETECTS: AIza... = Gemini | gsk_... = Groq | sk-or-... = OpenRouter | hf_... = HuggingFace)
+            {/* API Key Input */}
+            <div className="p-4 rounded-xl bg-secondary/40 border border-border-subtle space-y-2.5">
+              <label className="block font-medium text-text-primary">
+                API Key (Auto-detects provider from prefix: AIza..., gsk_..., sk-or-..., hf_...)
               </label>
               <div className="flex gap-2">
                 <input
                   type={showKey ? 'text' : 'password'}
                   value={vault.apiKey}
                   onChange={(e) => handleKeyInputWithAutoDetect(e.target.value)}
-                  placeholder={`Paste your free API key here (e.g. ${activeModelMeta.keyPrefix})`}
-                  className="flex-1 bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white outline-none focus:border-emerald-500"
+                  placeholder={`Paste your API key (e.g. ${activeModelMeta.keyPrefix})`}
+                  className="flex-1 rounded-lg bg-surface border border-border-subtle px-3.5 py-2 text-xs text-text-primary outline-none focus:border-accent"
                 />
                 <button
                   type="button"
                   onClick={() => setShowKey(!showKey)}
-                  className="px-3 py-2 border border-slate-700 bg-slate-900 text-[10px] font-bold text-slate-300 hover:text-white"
+                  className="px-3.5 py-2 rounded-lg border border-border-subtle bg-surface text-xs font-medium text-text-secondary hover:text-text-primary"
                 >
-                  [{showKey ? 'HIDE' : 'SHOW'}]
+                  {showKey ? 'Hide' : 'Show'}
                 </button>
               </div>
-              <div className="flex flex-wrap items-center justify-between text-[10px] text-slate-400 pt-1">
+              <div className="flex flex-wrap items-center justify-between text-[11px] text-text-secondary pt-1">
                 <span>
-                  ACTIVE EMBEDDING PIPELINE:{' '}
-                  <strong className="text-cyan-300">{vault.embeddingModel}</strong>
+                  Embedding Pipeline: <strong className="text-text-primary">{vault.embeddingModel}</strong>
                 </span>
                 <span>
-                  STATUS:{' '}
+                  Status:{' '}
                   {vault.apiKey.trim() ? (
-                    <strong className="text-emerald-400">[LIVE API KEY LOADED]</strong>
+                    <strong className="text-emerald-600 dark:text-emerald-400">API Key Configured</strong>
                   ) : (
-                    <strong className="text-amber-400">[WAITING FOR API KEY]</strong>
+                    <strong className="text-text-muted">Using Local Grounded Synthesis</strong>
                   )}
                 </span>
               </div>
             </div>
 
-            {/* Grid of 8 Selectable 100% Free AI Models */}
-            <div>
-              <div className="text-[11px] font-bold text-slate-300 mb-2">
-                SELECT ACTIVE FREE LLM FOR RAG ANSWER GENERATION:
+            {/* Model Selection Grid */}
+            <div className="space-y-3">
+              <div className="font-medium text-text-primary">
+                Select Active Language Model
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                 {FREE_AI_MODELS_LIST.map((item) => {
                   const isSelected = vault.model === item.modelId;
                   return (
@@ -216,31 +232,34 @@ export default function ManifestControlCenterPage() {
                           embeddingModel: item.embeddingModel,
                         })
                       }
-                      className={`p-3.5 border cursor-pointer transition-colors flex flex-col justify-between gap-2 ${
+                      className={`p-4 rounded-xl border cursor-pointer transition-all flex flex-col justify-between gap-3 ${
                         isSelected
-                          ? 'border-2 border-emerald-400 bg-emerald-950/25'
-                          : 'border-slate-800 bg-slate-950 hover:border-slate-600'
+                          ? 'border-accent bg-accent-soft/40 ring-1 ring-accent/25'
+                          : 'border-border-subtle bg-secondary/20 hover:bg-secondary/50'
                       }`}
                     >
                       <div>
-                        <div className="flex items-center justify-between gap-2 mb-1">
-                          <span className="px-1.5 py-0.5 text-[10px] font-bold uppercase bg-indigo-950 border border-indigo-500 text-indigo-300">
+                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                          <span className="px-2 py-0.5 rounded-md bg-surface border border-border-subtle text-[10px] font-medium text-text-secondary">
                             {item.providerLabel}
                           </span>
-                          <span className="px-1.5 py-0.5 text-[10px] font-bold bg-emerald-950 border border-emerald-600 text-emerald-300">
-                            $0 // FREE
-                          </span>
+                          {isSelected && (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-accent">
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              Active
+                            </span>
+                          )}
                         </div>
-                        <div className="text-xs font-extrabold text-white mt-1">
+                        <div className="text-sm font-semibold text-text-primary">
                           {item.displayName}
                         </div>
-                        <div className="text-[10px] text-slate-400 mt-0.5">
-                          Model ID: <span className="text-slate-300">{item.modelId}</span>
+                        <div className="font-mono text-[11px] text-text-muted mt-0.5">
+                          {item.modelId}
                         </div>
                       </div>
-                      <div className="flex items-center justify-between pt-2 border-t border-slate-900 text-[10px]">
-                        <span className="text-cyan-400">Embed: {item.embeddingModel}</span>
-                        <span className="text-slate-500">Key: {item.keyPrefix}</span>
+                      <div className="flex items-center justify-between pt-2.5 border-t border-border-subtle text-[11px] text-text-secondary">
+                        <span>Embeddings: {item.embeddingModel}</span>
+                        <span className="font-mono text-text-muted">{item.keyPrefix}</span>
                       </div>
                     </div>
                   );
@@ -250,15 +269,20 @@ export default function ManifestControlCenterPage() {
           </div>
         )}
 
-        {activeTab === 'INFRASTRUCTURE' && (
-          <div className="border border-slate-800 bg-slate-900 p-6 shadow-brutal space-y-4 text-xs">
-            <h2 className="text-sm font-extrabold text-white border-b border-slate-800 pb-2">
-              VECTOR DATABASE, CHUNKING &amp; CUSTOM DOMAIN CNAME ROUTING
-            </h2>
+        {activeTab === 'infrastructure' && (
+          <div className="rounded-2xl border border-border-subtle bg-surface p-6 shadow-quiet space-y-5 text-xs">
+            <div className="pb-3 border-b border-border-subtle">
+              <h2 className="text-base font-semibold text-text-primary">
+                Vector Database, Chunking &amp; Custom Domain
+              </h2>
+              <p className="text-xs text-text-secondary mt-0.5">
+                Configure Qdrant vector connection parameters and document chunking rules
+              </p>
+            </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                CUSTOM CNAME DOMAIN ROUTING (REAL-TIME ASYNC DNS VERIFICATION)
+              <label className="block font-medium text-text-primary mb-1.5">
+                Custom Workspace Domain (CNAME)
               </label>
               <div className="flex gap-2">
                 <input
@@ -268,69 +292,75 @@ export default function ManifestControlCenterPage() {
                     setCustomDomain(e.target.value);
                     setDnsStatus('IDLE');
                   }}
-                  className="flex-1 bg-slate-950 border border-slate-700 px-3 py-2 text-white outline-none focus:border-indigo-500"
+                  className="flex-1 rounded-lg bg-secondary/50 border border-border-subtle px-3.5 py-2 text-text-primary outline-none focus:bg-surface focus:border-accent"
                 />
                 <button
                   type="button"
                   onClick={handleVerifyCname}
-                  className="px-4 py-2 bg-slate-950 border border-emerald-500 text-emerald-400 font-bold hover:bg-emerald-600 hover:text-white"
+                  className="px-4 py-2 rounded-lg border border-border-subtle bg-secondary hover:bg-surface text-text-primary font-medium"
                 >
                   {dnsStatus === 'CHECKING'
-                    ? '[LOOKUP...]'
+                    ? 'Verifying...'
                     : dnsStatus === 'VERIFIED'
-                    ? '[CNAME VERIFIED]'
-                    : '[VERIFY DNS CNAME]'}
+                    ? 'Verified ✓'
+                    : 'Verify DNS'}
                 </button>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                  QDRANT HNSW CLUSTER URL
+                <label className="block font-medium text-text-primary mb-1.5">
+                  Qdrant Cluster Endpoint
                 </label>
                 <input
                   type="text"
                   value={qdrantUrl}
                   onChange={(e) => setQdrantUrl(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 px-3 py-2 text-emerald-400 outline-none"
+                  className="w-full rounded-lg bg-secondary/50 border border-border-subtle px-3.5 py-2 font-mono text-text-primary outline-none focus:bg-surface focus:border-accent"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                  CHUNK SIZE (TOKENS)
+                <label className="block font-medium text-text-primary mb-1.5">
+                  Chunk Size (Tokens)
                 </label>
                 <input
                   type="number"
                   value={chunkSize}
                   onChange={(e) => setChunkSize(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 px-3 py-2 text-white outline-none"
+                  className="w-full rounded-lg bg-secondary/50 border border-border-subtle px-3.5 py-2 text-text-primary tabular-nums outline-none focus:bg-surface focus:border-accent"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                  CHUNK OVERLAP (TOKENS)
+                <label className="block font-medium text-text-primary mb-1.5">
+                  Chunk Overlap (Tokens)
                 </label>
                 <input
                   type="number"
                   value={chunkOverlap}
                   onChange={(e) => setChunkOverlap(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 px-3 py-2 text-white outline-none"
+                  className="w-full rounded-lg bg-secondary/50 border border-border-subtle px-3.5 py-2 text-text-primary tabular-nums outline-none focus:bg-surface focus:border-accent"
                 />
               </div>
             </div>
           </div>
         )}
 
-        {activeTab === 'BRANDING_MANIFEST' && (
-          <div className="border border-slate-800 bg-slate-900 p-6 shadow-brutal space-y-4 text-xs">
-            <h2 className="text-sm font-extrabold text-white border-b border-slate-800 pb-2">
-              WORKSPACE IDENTITY &amp; NEO-BRUTALIST COLOR MAP
-            </h2>
+        {activeTab === 'appearance' && (
+          <div className="rounded-2xl border border-border-subtle bg-surface p-6 shadow-quiet space-y-5 text-xs">
+            <div className="pb-3 border-b border-border-subtle">
+              <h2 className="text-base font-semibold text-text-primary">
+                Workspace Identity &amp; Appearance
+              </h2>
+              <p className="text-xs text-text-secondary mt-0.5">
+                Customize organization name, subdomain, and interface color theme
+              </p>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                  WORKSPACE MATRIX IDENTIFIER
+                <label className="block font-medium text-text-primary mb-1.5">
+                  Workspace Name
                 </label>
                 <input
                   type="text"
@@ -338,12 +368,12 @@ export default function ManifestControlCenterPage() {
                   onChange={(e) =>
                     setOperator({ ...operator, workspaceName: e.target.value })
                   }
-                  className="w-full bg-slate-950 border border-slate-700 px-3 py-2 text-white outline-none"
+                  className="w-full rounded-lg bg-secondary/50 border border-border-subtle px-3.5 py-2 text-text-primary outline-none focus:bg-surface focus:border-accent"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                  SUBDOMAIN SLUG
+                <label className="block font-medium text-text-primary mb-1.5">
+                  Workspace Subdomain
                 </label>
                 <input
                   type="text"
@@ -351,57 +381,103 @@ export default function ManifestControlCenterPage() {
                   onChange={(e) =>
                     setOperator({ ...operator, subdomain: e.target.value })
                   }
-                  className="w-full bg-slate-950 border border-slate-700 px-3 py-2 text-white outline-none"
+                  className="w-full rounded-lg bg-secondary/50 border border-border-subtle px-3.5 py-2 font-mono text-text-primary outline-none focus:bg-surface focus:border-accent"
                 />
               </div>
-              <div>
-                <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                  PRIMARY SEMANTIC ACCENT HEX
-                </label>
-                <input
-                  type="text"
-                  value={primaryAccentHex}
-                  onChange={(e) => setPrimaryAccentHex(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 px-3 py-2 text-indigo-400 outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                  TERMINAL ACTIVE ACCENT HEX
-                </label>
-                <input
-                  type="text"
-                  value={secondaryAccentHex}
-                  onChange={(e) => setSecondaryAccentHex(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 px-3 py-2 text-emerald-400 outline-none"
-                />
+            </div>
+
+            <div className="pt-2 space-y-2">
+              <label className="block font-medium text-text-primary">
+                Interface Theme (Quiet Elegance)
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg">
+                <button
+                  type="button"
+                  onClick={() => setTheme('light')}
+                  className={`flex items-center gap-3 p-4 rounded-xl border text-left transition-all ${
+                    theme === 'light'
+                      ? 'border-accent bg-accent-soft/40 ring-1 ring-accent/25'
+                      : 'border-border-subtle bg-secondary/30 hover:bg-secondary'
+                  }`}
+                >
+                  <Sun className="w-5 h-5 text-amber-500 shrink-0" />
+                  <div>
+                    <div className="font-semibold text-text-primary">Quiet Light (Default)</div>
+                    <div className="text-[11px] text-text-secondary">#F6F7F9 &amp; #FFFFFF surfaces</div>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTheme('dark')}
+                  className={`flex items-center gap-3 p-4 rounded-xl border text-left transition-all ${
+                    theme === 'dark'
+                      ? 'border-accent bg-accent-soft/40 ring-1 ring-accent/25'
+                      : 'border-border-subtle bg-secondary/30 hover:bg-secondary'
+                  }`}
+                >
+                  <Moon className="w-5 h-5 text-accent shrink-0" />
+                  <div>
+                    <div className="font-semibold text-text-primary">Quiet Dark</div>
+                    <div className="text-[11px] text-text-secondary">#10131B &amp; #171C27 surfaces</div>
+                  </div>
+                </button>
               </div>
             </div>
           </div>
         )}
 
-        {activeTab === 'CRYPTOGRAPHIC_PROFILES' && (
-          <div className="border border-slate-800 bg-slate-900 p-6 shadow-brutal space-y-4 text-xs">
-            <h2 className="text-sm font-extrabold text-white border-b border-slate-800 pb-2">
-              JWT SESSION SECURITY, RLS &amp; ZERO-HALLUCINATION GUARDRAILS
-            </h2>
-            <div className="space-y-2.5 text-slate-300">
-              <div className="flex items-center justify-between p-3 border border-slate-800 bg-slate-950">
-                <span>STRICT ZERO-HALLUCINATION REFUSAL ON ZERO QDRANT HITS</span>
-                <span className="px-2 py-0.5 bg-emerald-950 border border-emerald-500 text-emerald-300 font-bold">
-                  ENFORCED (LOCKED)
+        {activeTab === 'security' && (
+          <div className="rounded-2xl border border-border-subtle bg-surface p-6 shadow-quiet space-y-4 text-xs">
+            <div className="pb-3 border-b border-border-subtle">
+              <h2 className="text-base font-semibold text-text-primary">
+                Security, Governance &amp; RAG Guardrails
+              </h2>
+              <p className="text-xs text-text-secondary mt-0.5">
+                Enterprise authentication policies and zero-hallucination enforcement
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <div className="flex items-center justify-between p-4 rounded-xl border border-border-subtle bg-secondary/30">
+                <div>
+                  <div className="font-semibold text-text-primary">
+                    Strict Zero-Hallucination Policy
+                  </div>
+                  <div className="text-[11px] text-text-secondary">
+                    Refuse ungrounded synthesis and log unanswered queries to Knowledge Gaps
+                  </div>
+                </div>
+                <span className="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-medium">
+                  Enforced
                 </span>
               </div>
-              <div className="flex items-center justify-between p-3 border border-slate-800 bg-slate-950">
-                <span>5-ATTEMPT BRUTE-FORCE ACCOUNT LOCKOUT COOLDOWN</span>
-                <span className="px-2 py-0.5 bg-indigo-950 border border-indigo-500 text-indigo-300 font-bold">
-                  15 MINUTES
+
+              <div className="flex items-center justify-between p-4 rounded-xl border border-border-subtle bg-secondary/30">
+                <div>
+                  <div className="font-semibold text-text-primary">
+                    Account Lockout Protection
+                  </div>
+                  <div className="text-[11px] text-text-secondary">
+                    5 consecutive failed sign-in attempts trigger a 15-minute cooldown
+                  </div>
+                </div>
+                <span className="px-2.5 py-1 rounded-full bg-accent-soft text-accent font-medium">
+                  15 Minutes
                 </span>
               </div>
-              <div className="flex items-center justify-between p-3 border border-slate-800 bg-slate-950">
-                <span>SUPABASE POSTGRES ROW-LEVEL SECURITY (RLS)</span>
-                <span className="px-2 py-0.5 bg-emerald-950 border border-emerald-500 text-emerald-300 font-bold">
-                  ENABLED
+
+              <div className="flex items-center justify-between p-4 rounded-xl border border-border-subtle bg-secondary/30">
+                <div>
+                  <div className="font-semibold text-text-primary">
+                    PostgreSQL Row-Level Security (RLS)
+                  </div>
+                  <div className="text-[11px] text-text-secondary">
+                    Role-based filtering enforced across all knowledge and vector queries
+                  </div>
+                </div>
+                <span className="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-medium">
+                  Enabled
                 </span>
               </div>
             </div>
@@ -411,9 +487,10 @@ export default function ManifestControlCenterPage() {
         <div className="flex justify-end">
           <button
             type="submit"
-            className="px-5 py-2.5 bg-emerald-600 border border-emerald-400 text-xs font-extrabold text-white shadow-brutal hover:bg-emerald-500"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-accent hover:bg-accent-hover text-xs font-medium text-white shadow-quiet transition-colors"
           >
-            [SAVE FREE AI KEY &amp; COMMIT MANIFEST -&gt;]
+            <Save className="w-3.5 h-3.5" />
+            <span>Save Changes</span>
           </button>
         </div>
       </form>

@@ -3,9 +3,9 @@ import './globals.css';
 import { CommandShell } from '@/components/workspace/command-shell';
 
 export const metadata: Metadata = {
-  title: 'Agency Brain AI // Technical Matrix & RAG Knowledge Workspace',
+  title: 'Agency Brain AI — Enterprise Knowledge & Intelligence Workspace',
   description:
-    'Enterprise-grade RAG knowledge workspace for digital and operational agencies — Neo-Brutalist Bento Command Shell.',
+    'Enterprise-grade AI-powered knowledge management and RAG workspace for digital and operational agencies.',
 };
 
 export default function RootLayout({
@@ -14,8 +14,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
-      <body className="antialiased">
+    <html lang="en" suppressHydrationWarning>
+      <body className="antialiased selection:bg-accent-soft selection:text-accent">
         <CommandShell>{children}</CommandShell>
       </body>
     </html>

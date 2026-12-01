@@ -8,9 +8,13 @@ import {
   OperatorRecord,
   InviteTokenRecord,
   PolicyMatrixRow,
+  WorkspaceActivityEvent,
 } from '@/types';
 
-// --- Zone A: Left Collapsible Explorer Rail State ---
+// --- Theme State: Sophisticated Light-First Theme with Optional Dark Mode ---
+export const themeModeAtom = atom<'light' | 'dark'>('light');
+
+// --- Zone A: Left Collapsible Navigation Sidebar State ---
 export const railExpandedAtom = atom<boolean>(true);
 
 // --- Active Operator Identity & Role Switcher (For live RBAC verification) ---
@@ -24,20 +28,21 @@ export const activeOperatorAtom = atom<{
   subdomain: string;
 }>({
   id: 'usr-founder-01',
-  name: 'Alex Mercer',
+  name: 'Saurav Sahlot',
   email: 'founder@agencybrain.ai',
   role: 'founder',
   department: 'Executive Ops',
-  workspaceName: 'NEXUS_AGENCY_HQ',
+  workspaceName: 'Nexus Digital Operations',
   subdomain: 'nexus-ops',
 });
 
 // --- Zone C: Tiled Split-Pane Workspace Slices (Up to 3 parallel panes!) ---
-// Pane 1 is the primary route canvas; Pane 2 is an optional Secondary Reference SOP Split;
-// Pane 3 is the Embedded Split-Pane AI Terminal (/ai).
 export const secondaryCompareSopIdAtom = atom<string | null>(null);
 export const aiSplitPaneOpenAtom = atom<boolean>(false);
 export const activeContextSopAtom = atom<SOPArticleNode | null>(null);
+
+// --- Global Upload / Create Modals Triggerable from Any Page ---
+export const globalUploadModalOpenAtom = atom<boolean>(false);
 
 // --- Global Toast / System Telemetry Notification Banner ---
 export const systemToastAtom = atom<{
@@ -63,8 +68,8 @@ export const FREE_AI_MODELS_LIST: FreeAiModelOption[] = [
     provider: 'gemini',
     providerLabel: 'Google Gemini (Free Tier)',
     modelId: 'gemini-2.5-flash',
-    displayName: 'Gemini 2.5 Flash (100% Free)',
-    embeddingModel: 'text-embedding-004 (Gemini Free 768d)',
+    displayName: 'Gemini 2.5 Flash',
+    embeddingModel: 'text-embedding-004 (Gemini 768d)',
     keyPrefix: 'AIzaSy...',
     getKeyUrl: 'https://aistudio.google.com/apikey',
   },
@@ -72,62 +77,62 @@ export const FREE_AI_MODELS_LIST: FreeAiModelOption[] = [
     provider: 'gemini',
     providerLabel: 'Google Gemini (Free Tier)',
     modelId: 'gemini-2.0-flash',
-    displayName: 'Gemini 2.0 Flash (100% Free)',
-    embeddingModel: 'text-embedding-004 (Gemini Free 768d)',
+    displayName: 'Gemini 2.0 Flash',
+    embeddingModel: 'text-embedding-004 (Gemini 768d)',
     keyPrefix: 'AIzaSy...',
     getKeyUrl: 'https://aistudio.google.com/apikey',
   },
   {
     provider: 'groq',
-    providerLabel: 'Groq Cloud (Free LPU Tier)',
+    providerLabel: 'Groq Cloud (LPU Tier)',
     modelId: 'llama-3.3-70b-versatile',
-    displayName: 'Llama 3.3 70B Versatile (Groq Free)',
-    embeddingModel: 'BAAI/bge-small-en-v1.5 (Free Local 384d)',
+    displayName: 'Llama 3.3 70B Versatile',
+    embeddingModel: 'BAAI/bge-small-en-v1.5 (384d)',
     keyPrefix: 'gsk_...',
     getKeyUrl: 'https://console.groq.com/keys',
   },
   {
     provider: 'groq',
-    providerLabel: 'Groq Cloud (Free LPU Tier)',
+    providerLabel: 'Groq Cloud (LPU Tier)',
     modelId: 'llama-3.1-8b-instant',
-    displayName: 'Llama 3.1 8B Instant (Groq Free)',
-    embeddingModel: 'BAAI/bge-small-en-v1.5 (Free Local 384d)',
+    displayName: 'Llama 3.1 8B Instant',
+    embeddingModel: 'BAAI/bge-small-en-v1.5 (384d)',
     keyPrefix: 'gsk_...',
     getKeyUrl: 'https://console.groq.com/keys',
   },
   {
     provider: 'openrouter',
-    providerLabel: 'OpenRouter (:free Tier)',
+    providerLabel: 'OpenRouter (Free Tier)',
     modelId: 'meta-llama/llama-3.3-70b-instruct:free',
     displayName: 'Llama 3.3 70B Instruct (:free)',
-    embeddingModel: 'BAAI/bge-small-en-v1.5 (Free Local 384d)',
+    embeddingModel: 'BAAI/bge-small-en-v1.5 (384d)',
     keyPrefix: 'sk-or-v1-...',
     getKeyUrl: 'https://openrouter.ai/keys',
   },
   {
     provider: 'openrouter',
-    providerLabel: 'OpenRouter (:free Tier)',
+    providerLabel: 'OpenRouter (Free Tier)',
     modelId: 'deepseek/deepseek-r1:free',
     displayName: 'DeepSeek R1 Reasoning (:free)',
-    embeddingModel: 'BAAI/bge-small-en-v1.5 (Free Local 384d)',
+    embeddingModel: 'BAAI/bge-small-en-v1.5 (384d)',
     keyPrefix: 'sk-or-v1-...',
     getKeyUrl: 'https://openrouter.ai/keys',
   },
   {
     provider: 'openrouter',
-    providerLabel: 'OpenRouter (:free Tier)',
+    providerLabel: 'OpenRouter (Free Tier)',
     modelId: 'google/gemma-3-27b-it:free',
     displayName: 'Google Gemma 3 27B (:free)',
-    embeddingModel: 'BAAI/bge-small-en-v1.5 (Free Local 384d)',
+    embeddingModel: 'BAAI/bge-small-en-v1.5 (384d)',
     keyPrefix: 'sk-or-v1-...',
     getKeyUrl: 'https://openrouter.ai/keys',
   },
   {
     provider: 'huggingface',
-    providerLabel: 'HuggingFace Inference (Free)',
+    providerLabel: 'HuggingFace Inference',
     modelId: 'mistralai/Mistral-7B-Instruct-v0.3',
-    displayName: 'Mistral 7B Instruct v0.3 (HF Free)',
-    embeddingModel: 'BAAI/bge-small-en-v1.5 (HF Free 384d)',
+    displayName: 'Mistral 7B Instruct v0.3',
+    embeddingModel: 'BAAI/bge-small-en-v1.5 (384d)',
     keyPrefix: 'hf_...',
     getKeyUrl: 'https://huggingface.co/settings/tokens',
   },
@@ -141,11 +146,11 @@ export const freeAiVaultAtom = atom<{
 }>({
   provider: 'gemini',
   model: 'gemini-2.5-flash',
-  embeddingModel: 'text-embedding-004 (Gemini Free 768d)',
+  embeddingModel: 'text-embedding-004 (Gemini 768d)',
   apiKey: '',
 });
 
-// --- Command-Line Founder Onboarding Wizard Atom Slice (Section 3.B) ---
+// --- Founder Onboarding Wizard Atom Slice ---
 export const onboardingWizardAtom = atom<{
   step: 1 | 2 | 3;
   adminName: string;
@@ -159,7 +164,7 @@ export const onboardingWizardAtom = atom<{
   llmBackbone: 'CLAUDE_SONNET_4_6' | 'GPT_4O';
 }>({
   step: 1,
-  adminName: 'Alex Mercer',
+  adminName: 'Saurav Sahlot',
   adminEmail: 'founder@agencybrain.ai',
   securityClearanceKey: '••••••••••••',
   agencyName: 'Nexus Digital Operations',
@@ -177,7 +182,7 @@ export const taxonomyListAtom = atom<TaxonomyCellProps[]>([
     structuralName: 'Sales & Closing',
     glyphIdentifier: 'REV_MATRIX',
     childNodeVolume: 2,
-    layoutThemeHex: '#4f46e5',
+    layoutThemeHex: '#5B61D6',
     gatekeeperRoles: ['admin', 'founder', 'manager', 'member'],
     parentId: null,
     importanceWeight: 1.5,
@@ -187,7 +192,7 @@ export const taxonomyListAtom = atom<TaxonomyCellProps[]>([
     structuralName: 'Client Onboarding',
     glyphIdentifier: 'INTAKE_PIPE',
     childNodeVolume: 1,
-    layoutThemeHex: '#10b981',
+    layoutThemeHex: '#0D9488',
     gatekeeperRoles: ['admin', 'founder', 'manager', 'member', 'guest'],
     parentId: null,
     importanceWeight: 1.4,
@@ -197,7 +202,7 @@ export const taxonomyListAtom = atom<TaxonomyCellProps[]>([
     structuralName: 'Engineering & DevOps',
     glyphIdentifier: 'INFRA_NODE',
     childNodeVolume: 1,
-    layoutThemeHex: '#06b6d4',
+    layoutThemeHex: '#2563EB',
     gatekeeperRoles: ['admin', 'founder', 'manager', 'member'],
     parentId: null,
     importanceWeight: 1.3,
@@ -207,7 +212,7 @@ export const taxonomyListAtom = atom<TaxonomyCellProps[]>([
     structuralName: 'Operations & SOPs',
     glyphIdentifier: 'CORE_OPS',
     childNodeVolume: 1,
-    layoutThemeHex: '#f59e0b',
+    layoutThemeHex: '#D97706',
     gatekeeperRoles: ['admin', 'founder', 'manager', 'member', 'guest'],
     parentId: null,
     importanceWeight: 1.2,
@@ -217,7 +222,7 @@ export const taxonomyListAtom = atom<TaxonomyCellProps[]>([
     structuralName: 'Finance & Margin Policy',
     glyphIdentifier: 'FIN_LEDGER',
     childNodeVolume: 1,
-    layoutThemeHex: '#ec4899',
+    layoutThemeHex: '#7C3AED',
     gatekeeperRoles: ['admin', 'founder'],
     parentId: null,
     importanceWeight: 1.5,
@@ -246,10 +251,10 @@ Never discount our baseline rate card without removing deliverable scope. When a
 Highlight our deterministic delivery SLAs, weekly production deployments, and dedicated technical architecture lead.`,
     categoryId: 'cat-sales',
     categoryName: 'Sales & Closing',
-    categoryColorHex: '#4f46e5',
+    categoryColorHex: '#5B61D6',
     tags: ['objections', 'closing', 'pricing', 'sales-script'],
     authorId: 'usr-founder-01',
-    authorName: 'Alex Mercer (Founder)',
+    authorName: 'Saurav Sahlot (Founder)',
     department: 'Sales',
     accessLevel: ['admin', 'founder', 'manager', 'member'],
     version: '2.4',
@@ -282,7 +287,7 @@ The assigned Technical Project Manager (TPM) executes the workspace setup script
 - Deliver staging environment URL within 5 business days of kickoff.`,
     categoryId: 'cat-onboarding',
     categoryName: 'Client Onboarding',
-    categoryColorHex: '#10b981',
+    categoryColorHex: '#0D9488',
     tags: ['onboarding', 'web-dev', 'kickoff', 'checklist'],
     authorId: 'usr-mgr-01',
     authorName: 'Elena Vance (Ops Lead)',
@@ -316,10 +321,10 @@ The assigned Technical Project Manager (TPM) executes the workspace setup script
 - Projects over $25,000: **40% upfront**, **30% at staging sign-off**, **30% at launch**.`,
     categoryId: 'cat-sales',
     categoryName: 'Sales & Closing',
-    categoryColorHex: '#4f46e5',
+    categoryColorHex: '#5B61D6',
     tags: ['pricing', 'rate-card', 'retainers', 'proposals'],
     authorId: 'usr-founder-01',
-    authorName: 'Alex Mercer (Founder)',
+    authorName: 'Saurav Sahlot (Founder)',
     department: 'Pricing',
     accessLevel: ['admin', 'founder', 'manager', 'member'],
     version: '1.8',
@@ -349,7 +354,7 @@ Run the local replication setup scripts sequentially across your target environm
 Monitor p95 query latency. If primary write latency exceeds 45ms for 180 consecutive seconds, trigger automated standby promotion.`,
     categoryId: 'cat-devops',
     categoryName: 'Engineering & DevOps',
-    categoryColorHex: '#06b6d4',
+    categoryColorHex: '#2563EB',
     tags: ['devops', 'database', 'qdrant', 'deployment', 'replica'],
     authorId: 'usr-eng-01',
     authorName: 'Marcus Chen (Tech Ops Lead)',
@@ -385,7 +390,7 @@ If a production client site returns 5xx errors:
 3. Deliver root-cause post-mortem within 24 hours of resolution.`,
     categoryId: 'cat-ops',
     categoryName: 'Operations & SOPs',
-    categoryColorHex: '#f59e0b',
+    categoryColorHex: '#D97706',
     tags: ['communication', 'sla', 'clients', 'escalation'],
     authorId: 'usr-mgr-01',
     authorName: 'Elena Vance (Ops Lead)',
@@ -415,10 +420,10 @@ On the 1st and 15th of each month, cleared operating cash is allocated strictly 
 External contractor invoices must be submitted with linked Jira/Linear ticket IDs by the 28th of the month and are settled Net-10 via ACH.`,
     categoryId: 'cat-finance',
     categoryName: 'Finance & Margin Policy',
-    categoryColorHex: '#ec4899',
+    categoryColorHex: '#7C3AED',
     tags: ['finance', 'margins', 'payroll', 'confidential'],
     authorId: 'usr-founder-01',
-    authorName: 'Alex Mercer (Founder)',
+    authorName: 'Saurav Sahlot (Founder)',
     department: 'Finance',
     accessLevel: ['admin', 'founder'],
     version: '2.0',
@@ -438,30 +443,36 @@ export const knowledgeGapsAtom = atom<KnowledgeGapNode[]>([
     queryText: 'How do we sell AI Automation services?',
     frequency: 14,
     originDepartment: 'Sales',
-    requestedBy: 'Jordan Hayes (AE)',
+    requestedBy: 'Saurav Sahlot',
     status: 'unresolved',
     linkedEntryId: null,
     lastAskedAt: '2026-11-27T15:10:00Z',
+    assignedOwner: 'Saurav Sahlot',
+    priority: 'high',
   },
   {
     id: 'gap-02',
     queryText: 'Client Offboarding & IP Repository Handover Protocol',
     frequency: 9,
     originDepartment: 'Operations',
-    requestedBy: 'Elena Vance (Ops Lead)',
+    requestedBy: 'Saurav Sahlot',
     status: 'unresolved',
     linkedEntryId: null,
     lastAskedAt: '2026-11-27T11:45:00Z',
+    assignedOwner: 'Saurav Sahlot',
+    priority: 'high',
   },
   {
     id: 'gap-03',
     queryText: 'Redis Failover Runbook for Multi-Region Clusters',
     frequency: 6,
     originDepartment: 'Engineering',
-    requestedBy: 'Marcus Chen (Tech Ops Lead)',
+    requestedBy: 'Saurav Sahlot',
     status: 'unresolved',
     linkedEntryId: null,
     lastAskedAt: '2026-11-26T18:20:00Z',
+    assignedOwner: 'Saurav Sahlot',
+    priority: 'medium',
   },
 ]);
 
@@ -473,7 +484,7 @@ export const sourceDocumentsAtom = atom<SourceDocumentNode[]>([
     fileType: 'pdf',
     fileSizeBytes: 428910,
     categoryId: 'cat-sales',
-    uploadedBy: 'Alex Mercer (Founder)',
+    uploadedBy: 'Saurav Sahlot (Founder)',
     status: 'ready',
     chunkCount: 14,
     createdAt: '2026-11-20T14:30:00Z',
@@ -484,7 +495,7 @@ export const sourceDocumentsAtom = atom<SourceDocumentNode[]>([
     fileType: 'pdf',
     fileSizeBytes: 612400,
     categoryId: 'cat-onboarding',
-    uploadedBy: 'Elena Vance (Ops Lead)',
+    uploadedBy: 'Saurav Sahlot (Founder)',
     status: 'ready',
     chunkCount: 19,
     createdAt: '2026-11-24T11:15:00Z',
@@ -495,7 +506,7 @@ export const sourceDocumentsAtom = atom<SourceDocumentNode[]>([
     fileType: 'docx',
     fileSizeBytes: 284100,
     categoryId: 'cat-sales',
-    uploadedBy: 'Alex Mercer (Founder)',
+    uploadedBy: 'Saurav Sahlot (Founder)',
     status: 'ready',
     chunkCount: 11,
     createdAt: '2026-11-18T16:40:00Z',
@@ -506,101 +517,31 @@ export const sourceDocumentsAtom = atom<SourceDocumentNode[]>([
     fileType: 'md',
     fileSizeBytes: 94200,
     categoryId: 'cat-devops',
-    uploadedBy: 'Marcus Chen (Tech Ops Lead)',
+    uploadedBy: 'Saurav Sahlot (Founder)',
     status: 'ready',
     chunkCount: 8,
     createdAt: '2026-11-25T09:20:00Z',
   },
 ]);
 
-// --- Operator Directory & Pending Invites ---
+// --- Operator Directory & Pending Invites (Starts with only Saurav Sahlot) ---
 export const operatorsListAtom = atom<OperatorRecord[]>([
   {
     id: 'usr-founder-01',
-    name: 'Alex Mercer',
+    name: 'Saurav Sahlot',
     email: 'founder@agencybrain.ai',
     role: 'founder',
+    assignedRoles: ['Founder', 'Workspace Admin', 'Architecture Lead'],
     department: 'Executive Ops',
-    assignedNodesCount: 18,
-    lastActiveEpoch: '2026-11-27 16:50 UTC',
-    status: 'active',
-  },
-  {
-    id: 'usr-mgr-01',
-    name: 'Elena Vance',
-    email: 'elena@agencybrain.ai',
-    role: 'manager',
-    department: 'Operations',
-    assignedNodesCount: 14,
-    lastActiveEpoch: '2026-11-27 16:40 UTC',
-    status: 'active',
-  },
-  {
-    id: 'usr-eng-01',
-    name: 'Marcus Chen',
-    email: 'marcus@agencybrain.ai',
-    role: 'manager',
-    department: 'Engineering',
-    assignedNodesCount: 11,
-    lastActiveEpoch: '2026-11-27 16:15 UTC',
-    status: 'active',
-  },
-  {
-    id: 'usr-mem-01',
-    name: 'Jordan Hayes',
-    email: 'jordan@agencybrain.ai',
-    role: 'member',
-    department: 'Sales',
-    assignedNodesCount: 4,
-    lastActiveEpoch: '2026-11-27 15:30 UTC',
-    status: 'active',
-  },
-  {
-    id: 'usr-mem-02',
-    name: 'Priya Nair',
-    email: 'priya@agencybrain.ai',
-    role: 'member',
-    department: 'Engineering',
     assignedNodesCount: 6,
-    lastActiveEpoch: '2026-11-27 14:55 UTC',
-    status: 'active',
-  },
-  {
-    id: 'usr-guest-01',
-    name: 'Devon Brooks (Contractor)',
-    email: 'devon.contractor@agencybrain.ai',
-    role: 'guest',
-    department: 'Design Ops',
-    assignedNodesCount: 1,
-    lastActiveEpoch: '2026-11-26 17:10 UTC',
+    lastActiveEpoch: 'Active now',
     status: 'active',
   },
 ]);
 
-export const pendingInvitesAtom = atom<InviteTokenRecord[]>([
-  {
-    id: 'inv-01',
-    email: 'sarah.tpm@agencybrain.ai',
-    role: 'manager',
-    department: 'Client Management',
-    invitedBy: 'Alex Mercer',
-    token: 'inv_tok_98234a',
-    status: 'pending',
-    createdAt: '2026-11-26 12:00 UTC',
-  },
-  {
-    id: 'inv-02',
-    email: 'liam.dev@agencybrain.ai',
-    role: 'member',
-    department: 'Engineering',
-    invitedBy: 'Marcus Chen',
-    token: 'inv_tok_77129b',
-    status: 'pending',
-    createdAt: '2026-11-27 09:30 UTC',
-  },
-]);
+export const pendingInvitesAtom = atom<InviteTokenRecord[]>([]);
 
-// --- RBAC Policy Matrix (Section 3.I) ---
+// --- RBAC Policy Matrix ---
 export const policyMatrixAtom = atom<PolicyMatrixRow[]>([
   {
     featureKey: 'global_config',
@@ -641,5 +582,49 @@ export const policyMatrixAtom = atom<PolicyMatrixRow[]>([
     manager: 'RESTRICTED',
     member: 'RESTRICTED',
     guest: 'RESTRICTED',
+  },
+]);
+
+// --- Recent Knowledge Activity Timeline (Real Data Events) ---
+export const workspaceActivityAtom = atom<WorkspaceActivityEvent[]>([
+  {
+    id: 'act-01',
+    type: 'gap_created',
+    title: 'Knowledge gap logged (14x search misses)',
+    detail: '"How do we sell AI Automation services?" flagged from Sales department',
+    actorName: 'Saurav Sahlot',
+    actorInitials: 'SS',
+    timestamp: '28 mins ago',
+    targetHref: '/console',
+  },
+  {
+    id: 'act-02',
+    type: 'document_verified',
+    title: 'SOP-04 verified as Authoritative (v2.4)',
+    detail: 'Production Database Cluster Deployment Workflow passed operational review',
+    actorName: 'Saurav Sahlot',
+    actorInitials: 'SS',
+    timestamp: '2 hours ago',
+    targetHref: '/articles/sop-04',
+  },
+  {
+    id: 'act-03',
+    type: 'document_uploaded',
+    title: 'Uploaded Client_Onboarding_v3.1.pdf',
+    detail: 'Indexed 19 semantic chunks (600 tokens / 100 overlap) into Qdrant',
+    actorName: 'Saurav Sahlot',
+    actorInitials: 'SS',
+    timestamp: '5 hours ago',
+    targetHref: '/articles/sop-02',
+  },
+  {
+    id: 'act-04',
+    type: 'sop_updated',
+    title: 'Updated SOP-01 Pricing Negotiation Protocol',
+    detail: 'Added 7% upfront settlement cap and 55% minimum gross delivery margin floor',
+    actorName: 'Saurav Sahlot',
+    actorInitials: 'SS',
+    timestamp: '1 day ago',
+    targetHref: '/articles/sop-01',
   },
 ]);
